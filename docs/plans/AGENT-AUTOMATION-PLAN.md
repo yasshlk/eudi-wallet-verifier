@@ -4,15 +4,22 @@
 > Project: EUDI Wallet Verifier SaaS
 > Branch: main
 > Date: 2026-04-02
-> Status: DRAFT — pending autoplan review
+> Status: CONFIRMED constraints — Java 21 / Maven / Proprietary
 
 ---
 
 ## Problem Statement
 
 Building the EUDI Wallet Verifier SaaS requires coordinating work across:
-regulatory compliance, architecture, Kotlin/Java backend development, frontend,
+regulatory compliance, architecture, Java backend development, frontend,
 security, DevOps, QA, performance testing, ARF conformance, and delivery.
+
+**Stack constraints (confirmed):**
+- Language: **Java 21** exclusively — no Kotlin
+- Build: **Maven** exclusively — no Gradle
+- License: **Proprietary** — closed source, private repositories
+- The EU Commission fork (`eudi-srv-verifier-endpoint`, Kotlin/Gradle) is used
+  as a **reference spec only** — we implement OpenID4VP/SD-JWT/mDoc natively in Java
 
 A single-agent or manual approach will miss cross-cutting concerns, create
 bottlenecks, and fail to enforce phase gates. The solution: a supervised
@@ -25,11 +32,13 @@ before the next phase begins.
 ## Premises
 
 1. The project will follow the 3-phase roadmap from eudi.md (MVP → SaaS Core → Production)
-2. The official EU Commission fork (`eudi-srv-verifier-endpoint`) is the correct base
-3. Each agent maps to exactly one domain — no agent does two jobs
-4. The Supervisor Agent is the single source of truth for phase gates and progress
-5. Agents communicate via shared artifacts (specs, PRs, test reports) not direct calls
-6. Claude Code + Anthropic Agent SDK is the runtime for all agents
+2. **Stack is Java 21 + Maven exclusively — no Kotlin, no Gradle**
+3. **Project is proprietary — closed source, private repositories, no public release**
+4. The EU Commission's `eudi-srv-verifier-endpoint` is a **reference implementation only** — we port OpenID4VP/SD-JWT/mDoc to Java from spec, using the fork as a correctness reference
+5. Each agent maps to exactly one domain — no agent does two jobs
+6. The Supervisor Agent is the single source of truth for phase gates and progress
+7. Agents communicate via shared artifacts (specs, PRs, test reports) not direct calls
+8. Claude Code + Anthropic Agent SDK is the runtime for all agents
 
 ---
 
@@ -47,8 +56,8 @@ before the next phase begins.
 
 | Agent | Skill | Owns | Output |
 |---|---|---|---|
-| **Core Verifier Dev** | `superpowers:executing-plans` | Fork + adapt `eudi-srv-verifier-endpoint` (Kotlin) | `/verifier-core/` |
-| **API Gateway Dev** | `superpowers:executing-plans` | Multi-tenant REST API layer (Java 21 / Spring Boot) | `/api-gateway/` |
+| **Core Verifier Dev** | `superpowers:executing-plans` | Native Java 21 port of OpenID4VP/SD-JWT/mDoc/DCQL verifier (Maven, Spring Boot 3) | `/verifier-core/` |
+| **API Gateway Dev** | `superpowers:executing-plans` | Multi-tenant REST API layer (Java 21 / Spring Boot 3 / Maven) | `/api-gateway/` |
 | **Dashboard Dev** | `frontend-design:frontend-design` | Admin UI (tenant config, logs, results) | `/dashboard/` |
 
 ### Tier 3 — Quality & Validation (run after each dev increment)
@@ -176,7 +185,10 @@ Responsibilities:
 
 | Sub-problem | Existing resource |
 |---|---|
-| Verifier protocol core | `github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint` (fork) |
+| OpenID4VP protocol reference | `eudi-srv-verifier-endpoint` (Kotlin — **read-only reference**, not forked) |
+| JWT/JWS/JWE signing (Java) | `nimbus-jose-jwt` Maven library |
+| SD-JWT Java parsing | `sd-jwt` community Java library (evaluate during Architect phase) |
+| mDoc/CBOR parsing (Java) | `cbor-java` + ISO 18013-5 spec (Core Verifier Dev implements) |
 | Demo issuer for testing | `issuer.eudiw.dev` |
 | Reference wallet apps | `eudi-app-android-wallet-ui` + `eudi-app-ios-wallet-ui` |
 | ARF spec | `eudi-doc-architecture-and-reference-framework` (GitHub) |
@@ -193,6 +205,9 @@ Responsibilities:
 - Trusted Lists registration (Phase 3)
 - Multi-region K8s (Phase 3)
 - Mobile SDK for clients (post-Phase 3)
+- Any Kotlin code (stack constraint — Java 21 only)
+- Any Gradle build files (stack constraint — Maven only)
+- Open source release or public repository
 
 ---
 
@@ -201,11 +216,14 @@ Responsibilities:
 | Risk | Severity | Owner Agent | Mitigation |
 |---|---|---|---|
 | ARF spec changes mid-build | High | BA + Architect | Weekly ARF watch, Supervisor triggers re-arch if breaking |
-| Fork diverges from upstream | High | Core Verifier Dev | Monthly upstream sync PR |
+| **Java OpenID4VP port correctness** | **Critical** | **Core Verifier Dev + ARF Conformance Tester** | **Cross-check every protocol step against Kotlin reference. Conformance suite must pass before Phase Gate 1.** |
+| No SD-JWT Java library (mature) | High | Architect | Evaluate 2-3 candidates in Tier 1. If none fit, Core Verifier Dev implements from IETF draft. |
+| mDoc CBOR parsing complexity | Medium | Core Verifier Dev | Implement against ISO 18013-5 spec + validate with reference wallet |
 | Signing key misconfig in prod | Critical | Security Analyst | Key rotation runbook, Supervisor gate on cert validity |
 | Wallet interop gaps | Medium | ARF Conformance Tester | Test against all 3 reference wallets before gate |
 | Multi-tenant data leak | Critical | Security Pen Tester | Tenant isolation tests required for every API change |
 | OpenID4VP spec evolution | Medium | BA + Security Analyst | Monitor OpenID Foundation drafts |
+| IP/license exposure | Low | Delivery Manager | All repos private from day 1, no public packages, proprietary license header on all files |
 
 ---
 
