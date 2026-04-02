@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EUDI Wallet — Multi-Agent Automation Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300..700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d0f11;--surface:#141618;--surface-2:#1a1c1f;--surface-3:#1e2124;
+  --divider:#252729;--border:#2e3035;
+  --text:#e2e4e8;--muted:#8a8d94;--faint:#4a4d55;
+  --primary:#4f98a3;--primary-h:#1d3035;
+  --success:#6daa45;--success-h:#1e2e16;
+  --gold:#e8af34;--gold-h:#2e2410;
+  --blue:#5591c7;--blue-h:#152030;
+  --orange:#fdab43;--orange-h:#2e1e08;
+  --red:#d163a7;--red-h:#2a1020;
+  --purple:#a78bfa;--purple-h:#1e1535;
+  --teal:#2dd4bf;--teal-h:#0d2b28;
+  --font:'Inter',sans-serif;--mono:'JetBrains Mono',monospace;
+  --radius:0.5rem;--radius-lg:0.75rem;--radius-full:9999px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-font-smoothing:antialiased}
+body{font-family:var(--font);font-size:1rem;color:var(--text);background:var(--bg);line-height:1.65;min-height:100dvh}
+code{font-family:var(--mono);font-size:.85em;background:var(--surface-3);padding:.15em .45em;border-radius:4px;color:var(--primary)}
+pre{font-family:var(--mono);font-size:.85rem;background:var(--surface-3);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;overflow-x:auto;line-height:1.7}
+pre code{background:none;padding:0;color:var(--muted)}
+table{border-collapse:collapse;width:100%}
+th,td{padding:.6rem .9rem;text-align:left;border-bottom:1px solid var(--divider);font-size:.9rem}
+th{font-weight:600;color:var(--muted);text-transform:uppercase;font-size:.7rem;letter-spacing:.06em;background:var(--surface)}
+tr:hover td{background:var(--surface-2)}
+tr:last-child td{border-bottom:none}
+h1,h2,h3,h4{line-height:1.2;text-wrap:balance}
+p,li{text-wrap:pretty;max-width:70ch}
+ul,ol{padding-left:1.5rem;margin-bottom:1rem}
+li{margin-bottom:.4rem;font-size:.95rem}
+a{color:var(--primary);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:100dvh}
+.sidebar{position:sticky;top:0;height:100dvh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 0}
+.main{max-width:900px;padding:4rem 2.5rem;margin:0 auto}
+
+/* Sidebar */
+.sidebar-logo{padding:0 1.5rem 1.5rem;border-bottom:1px solid var(--divider);margin-bottom:1rem}
+.sidebar-logo-title{font-size:.85rem;font-weight:700;color:var(--text);letter-spacing:-.01em}
+.sidebar-logo-sub{font-size:.7rem;color:var(--muted);margin-top:.2rem}
+.sidebar-section{padding:.4rem 1.5rem;font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);margin-top:1rem}
+.sidebar-link{display:block;padding:.35rem 1.5rem;font-size:.82rem;color:var(--muted);text-decoration:none;border-left:2px solid transparent;transition:all 140ms ease}
+.sidebar-link:hover{color:var(--text);background:var(--surface-3);border-left-color:var(--primary)}
+.sidebar-link.active{color:var(--primary);border-left-color:var(--primary);background:var(--primary-h)}
+
+/* Header */
+.doc-header{margin-bottom:3.5rem;padding-bottom:2rem;border-bottom:1px solid var(--divider)}
+.doc-title{font-size:clamp(1.8rem,3vw,2.8rem);font-weight:800;letter-spacing:-.03em;line-height:1.1;margin-bottom:.5rem}
+.doc-sub{color:var(--muted);font-size:1rem;margin-top:.5rem;margin-bottom:1.5rem}
+.badge-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.badge{display:inline-flex;align-items:center;gap:.25rem;padding:.2rem .65rem;border-radius:var(--radius-full);font-size:.7rem;font-weight:700;letter-spacing:.03em}
+.badge-primary{background:var(--primary-h);color:var(--primary)}
+.badge-gold{background:var(--gold-h);color:var(--gold)}
+.badge-red{background:var(--red-h);color:var(--red)}
+.badge-purple{background:var(--purple-h);color:var(--purple)}
+.badge-success{background:var(--success-h);color:var(--success)}
+.badge-orange{background:var(--orange-h);color:var(--orange)}
+.badge-blue{background:var(--blue-h);color:var(--blue)}
+
+/* Sections */
+.section{margin-bottom:4rem;scroll-margin-top:2rem}
+.section-title{font-size:1.4rem;font-weight:700;margin-bottom:1.5rem;display:flex;align-items:center;gap:.75rem}
+.section-num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;background:var(--primary);color:#0d0f11;border-radius:var(--radius);font-size:.8rem;font-weight:800;flex-shrink:0}
+.subsection{margin-bottom:2rem}
+.subsection-title{font-size:1.05rem;font-weight:600;margin-bottom:.75rem;color:var(--text)}
+
+/* Callout */
+.callout{border:1px solid var(--border);border-left:3px solid var(--primary);background:var(--surface);border-radius:var(--radius-lg);padding:1rem 1.25rem;margin-bottom:1.25rem}
+.callout.warn{border-left-color:var(--orange)}
+.callout.danger{border-left-color:var(--red)}
+.callout.success{border-left-color:var(--success)}
+.callout.purple{border-left-color:var(--purple)}
+.callout-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:.4rem;color:var(--muted)}
+.callout p{color:var(--text);font-size:.9rem;max-width:none}
+
+/* Stack constraints */
+.constraint-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:.75rem;margin-bottom:1.5rem}
+.constraint-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem}
+.constraint-label{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.3rem}
+.constraint-value{font-size:.95rem;font-weight:700;color:var(--text)}
+.constraint-value.ok{color:var(--success)}
+.constraint-value.no{color:var(--red)}
+
+/* Tier cards */
+.tier-section{margin-bottom:2rem}
+.tier-header{display:flex;align-items:center;gap:.75rem;margin-bottom:1rem}
+.tier-badge{display:inline-flex;align-items:center;justify-content:center;padding:.25rem .75rem;border-radius:var(--radius-full);font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.tier-0 .tier-badge{background:var(--purple-h);color:var(--purple)}
+.tier-1 .tier-badge{background:var(--blue-h);color:var(--blue)}
+.tier-2 .tier-badge{background:var(--success-h);color:var(--success)}
+.tier-3 .tier-badge{background:var(--orange-h);color:var(--orange)}
+.tier-4 .tier-badge{background:var(--teal-h);color:var(--teal)}
+.tier-desc{font-size:.8rem;color:var(--muted)}
+.agent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:.75rem}
+.agent-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem 1.1rem;transition:border-color 140ms,background 140ms}
+.agent-card:hover{border-color:var(--primary);background:var(--surface-2)}
+.tier-0 .agent-card{border-left:3px solid var(--purple)}
+.tier-1 .agent-card{border-left:3px solid var(--blue)}
+.tier-2 .agent-card{border-left:3px solid var(--success)}
+.tier-3 .agent-card{border-left:3px solid var(--orange)}
+.tier-4 .agent-card{border-left:3px solid var(--teal)}
+.agent-name{font-size:.95rem;font-weight:700;margin-bottom:.3rem}
+.agent-skill{font-size:.72rem;color:var(--primary);font-family:var(--mono);margin-bottom:.5rem}
+.agent-owns{font-size:.8rem;color:var(--muted);margin-bottom:.4rem;line-height:1.5}
+.agent-output{display:inline-flex;align-items:center;gap:.3rem;font-size:.7rem;color:var(--faint);font-family:var(--mono)}
+
+/* Pipeline / Gates */
+.pipeline{display:flex;flex-direction:column;gap:0;margin:1.5rem 0}
+.gate-row{display:grid;grid-template-columns:200px 1fr;gap:1rem;align-items:start;margin-bottom:1.5rem}
+.gate-label{display:flex;flex-direction:column;align-items:flex-end;padding-top:.2rem}
+.gate-pill{display:inline-flex;align-items:center;gap:.3rem;padding:.3rem .8rem;border-radius:var(--radius-full);font-size:.72rem;font-weight:700;background:var(--surface-3);border:1px solid var(--border);color:var(--muted);white-space:nowrap}
+.gate-pill.active{background:var(--primary-h);border-color:var(--primary);color:var(--primary)}
+.gate-connector{width:2px;height:1.5rem;background:var(--border);margin:0 auto}
+.gate-agents{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.gate-agent-chip{display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .65rem;border-radius:var(--radius-full);font-size:.75rem;font-weight:600;border:1px solid var(--border);background:var(--surface-2)}
+.gate-agent-chip.t1{border-color:var(--blue);color:var(--blue)}
+.gate-agent-chip.t2{border-color:var(--success);color:var(--success)}
+.gate-agent-chip.t3{border-color:var(--orange);color:var(--orange)}
+.gate-agent-chip.t4{border-color:var(--teal);color:var(--teal)}
+.gate-arrow{color:var(--faint);font-size:.8rem;margin:0 .2rem}
+.gate-output{font-size:.75rem;color:var(--faint);font-family:var(--mono);padding:.15rem .5rem;background:var(--surface-3);border-radius:4px}
+
+/* Phase timeline */
+.phase-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin:1.5rem 0}
+.phase-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem;position:relative;overflow:hidden}
+.phase-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.phase-1::before{background:var(--blue)}
+.phase-2::before{background:var(--success)}
+.phase-3::before{background:var(--gold)}
+.phase-num{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.3rem}
+.phase-name{font-size:1rem;font-weight:700;margin-bottom:.25rem}
+.phase-weeks{font-size:.75rem;color:var(--muted);margin-bottom:.75rem}
+.phase-checklist{list-style:none;padding:0;margin:0}
+.phase-checklist li{font-size:.78rem;color:var(--muted);padding:.2rem 0;border-bottom:1px solid var(--divider);display:flex;align-items:flex-start;gap:.5rem}
+.phase-checklist li:last-child{border-bottom:none}
+.phase-checklist li::before{content:'○';color:var(--faint);flex-shrink:0;margin-top:.05rem}
+
+/* Risk registry */
+.risk-row td:nth-child(2){font-weight:700}
+.sev-critical{color:var(--red)}
+.sev-high{color:var(--orange)}
+.sev-medium{color:var(--gold)}
+.sev-low{color:var(--success)}
+
+/* Decision trail */
+.decision-class-mechanical{color:var(--blue);font-size:.75rem;font-weight:700}
+.decision-class-taste{color:var(--gold);font-size:.75rem;font-weight:700}
+
+/* Premises */
+.premises-list{list-style:none;padding:0;counter-reset:premise}
+.premises-list li{counter-increment:premise;display:flex;gap:.75rem;padding:.6rem 0;border-bottom:1px solid var(--divider);font-size:.9rem;align-items:flex-start}
+.premises-list li:last-child{border-bottom:none}
+.premises-list li::before{content:counter(premise);display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:var(--primary);color:#0d0f11;border-radius:4px;font-size:.7rem;font-weight:800;flex-shrink:0;margin-top:.15rem}
+
+/* Supervisor design */
+.supervisor-box{background:var(--surface);border:1px solid var(--purple);border-radius:var(--radius-lg);padding:1.25rem;margin:1.25rem 0}
+.supervisor-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--purple);margin-bottom:.75rem}
+.supervisor-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-top:.75rem}
+.supervisor-item{display:flex;align-items:flex-start;gap:.5rem;font-size:.82rem;color:var(--muted);padding:.35rem 0}
+.supervisor-item::before{content:'→';color:var(--purple);flex-shrink:0}
+
+/* Exists table */
+.exists-table td:first-child{color:var(--muted);font-size:.82rem}
+.exists-table td:last-child{font-size:.82rem}
+
+/* Not in scope */
+.not-scope-list{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:.4rem}
+.not-scope-list li{font-size:.82rem;color:var(--muted);display:flex;align-items:flex-start;gap:.5rem;padding:.3rem .6rem;background:var(--surface);border-radius:var(--radius)}
+.not-scope-list li::before{content:'✕';color:var(--red);flex-shrink:0;font-size:.7rem;margin-top:.2rem}
+
+/* Responsive */
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .phase-grid{grid-template-columns:1fr}
+  .gate-row{grid-template-columns:1fr}
+  .gate-label{align-items:flex-start}
+  .not-scope-list{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-title">EUDI Wallet Verifier</div>
+      <div class="sidebar-logo-sub">Multi-Agent Automation Plan</div>
+      <div style="margin-top:.75rem;display:flex;gap:.4rem;flex-wrap:wrap">
+        <span class="badge badge-success">Java 21</span>
+        <span class="badge badge-gold">Maven</span>
+        <span class="badge badge-red">Proprietary</span>
+      </div>
+    </div>
+    <div class="sidebar-section">Overview</div>
+    <a href="#problem" class="sidebar-link">Problem Statement</a>
+    <a href="#premises" class="sidebar-link">Premises</a>
+    <div class="sidebar-section">Agents</div>
+    <a href="#roster" class="sidebar-link">Agent Roster</a>
+    <a href="#pipeline" class="sidebar-link">Interaction Pipeline</a>
+    <a href="#supervisor" class="sidebar-link">Supervisor Design</a>
+    <div class="sidebar-section">Roadmap</div>
+    <a href="#phases" class="sidebar-link">Phase Mapping</a>
+    <a href="#exists" class="sidebar-link">What Already Exists</a>
+    <a href="#not-scope" class="sidebar-link">Not In Scope</a>
+    <div class="sidebar-section">Quality</div>
+    <a href="#risks" class="sidebar-link">Risk Registry</a>
+    <a href="#tests" class="sidebar-link">Test Plan</a>
+    <a href="#decisions" class="sidebar-link">Decision Audit Trail</a>
+  </nav>
+
+  <!-- Main content -->
+  <main class="main">
+
+    <!-- Header -->
+    <div class="doc-header">
+      <div class="doc-title">Multi-Agent Automation Plan</div>
+      <div class="doc-sub">EUDI Wallet Verifier SaaS · Supervised pipeline of 13 specialized agents</div>
+      <div class="badge-row">
+        <span class="badge badge-success">Java 21</span>
+        <span class="badge badge-gold">Maven</span>
+        <span class="badge badge-red">Proprietary</span>
+        <span class="badge badge-primary">OpenID4VP</span>
+        <span class="badge badge-blue">eIDAS 2.0</span>
+        <span class="badge badge-orange">ARF Compliant</span>
+        <span class="badge badge-primary">April 2026</span>
+      </div>
+    </div>
+
+    <!-- 01 Problem Statement -->
+    <section class="section" id="problem">
+      <h2 class="section-title"><span class="section-num">01</span> Problem Statement</h2>
+      <p style="margin-bottom:1.25rem">Building the EUDI Wallet Verifier SaaS requires coordinating work across regulatory compliance, architecture, Java backend development, frontend, security, DevOps, QA, performance testing, ARF conformance, and delivery.</p>
+      <p style="margin-bottom:1.5rem">A single-agent or manual approach misses cross-cutting concerns, creates bottlenecks, and fails to enforce phase gates. The solution: a supervised multi-agent pipeline where each agent owns a clear domain, produces verifiable outputs, and passes work through a Supervisor that enforces quality gates before the next phase begins.</p>
+
+      <div class="subsection-title">Stack Constraints (Confirmed)</div>
+      <div class="constraint-grid">
+        <div class="constraint-card">
+          <div class="constraint-label">Language</div>
+          <div class="constraint-value ok">Java 21</div>
+          <div style="font-size:.72rem;color:var(--faint);margin-top:.25rem">No Kotlin</div>
+        </div>
+        <div class="constraint-card">
+          <div class="constraint-label">Build Tool</div>
+          <div class="constraint-value ok">Maven</div>
+          <div style="font-size:.72rem;color:var(--faint);margin-top:.25rem">No Gradle</div>
+        </div>
+        <div class="constraint-card">
+          <div class="constraint-label">License</div>
+          <div class="constraint-value no">Proprietary</div>
+          <div style="font-size:.72rem;color:var(--faint);margin-top:.25rem">Private repos only</div>
+        </div>
+        <div class="constraint-card">
+          <div class="constraint-label">Verifier Core Strategy</div>
+          <div class="constraint-value" style="color:var(--gold)">Native Java Port</div>
+          <div style="font-size:.72rem;color:var(--faint);margin-top:.25rem">Fork = reference only</div>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-title">Key architectural decision</div>
+        <p>The EU Commission's <code>eudi-srv-verifier-endpoint</code> (Kotlin/Gradle) is used as a <strong>read-only correctness reference</strong>. We implement OpenID4VP / SD-JWT / mDoc / DCQL natively in Java 21 + Maven. This is the highest-complexity piece in Phase 1.</p>
+      </div>
+    </section>
+
+    <!-- 02 Premises -->
+    <section class="section" id="premises">
+      <h2 class="section-title"><span class="section-num">02</span> Premises</h2>
+      <p style="margin-bottom:1.25rem">These assumptions are baked into every design decision. If any change, the plan shifts.</p>
+      <ul class="premises-list">
+        <li>3-phase roadmap from eudi.md is fixed: MVP → SaaS Core → Production</li>
+        <li><strong>Stack is Java 21 + Maven exclusively</strong> — no Kotlin, no Gradle</li>
+        <li><strong>Project is proprietary</strong> — closed source, private repositories, no public release</li>
+        <li>The EU Commission's fork is a <strong>reference implementation only</strong> — we port OpenID4VP/SD-JWT/mDoc to Java from spec</li>
+        <li>Each agent maps to exactly one domain — no agent does two jobs</li>
+        <li>The Supervisor Agent is the single source of truth for phase gates and progress</li>
+        <li>Agents communicate via shared file artifacts (specs, PRs, test reports) — not direct calls</li>
+        <li>Claude Code + Anthropic Agent SDK is the runtime for all agents</li>
+      </ul>
+    </section>
+
+    <!-- 03 Agent Roster -->
+    <section class="section" id="roster">
+      <h2 class="section-title"><span class="section-num">03</span> Agent Roster</h2>
+
+      <!-- Tier 0 -->
+      <div class="tier-section tier-0" style="margin-bottom:2rem">
+        <div class="tier-header">
+          <span class="tier-badge">Tier 0</span>
+          <span class="tier-desc">Supervisor — always running, enforces all phase gates</span>
+        </div>
+        <div class="agent-grid">
+          <div class="agent-card">
+            <div class="agent-name">Supervisor</div>
+            <div class="agent-skill">anthropic-skills:skill-creator</div>
+            <div class="agent-owns">Phase gates · Progress tracking · Blocker escalation · Agent coordination · ARF watch</div>
+            <div class="agent-output">📄 SUPERVISOR-LOG.md</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tier 1 -->
+      <div class="tier-section tier-1" style="margin-bottom:2rem">
+        <div class="tier-header">
+          <span class="tier-badge">Tier 1</span>
+          <span class="tier-desc">Strategy & Design — run first, in parallel, unblock everyone else</span>
+        </div>
+        <div class="agent-grid">
+          <div class="agent-card">
+            <div class="agent-name">Business Analyst</div>
+            <div class="agent-skill">superpowers:brainstorming</div>
+            <div class="agent-owns">eIDAS/ARF requirements → acceptance criteria · Weekly ARF spec watch</div>
+            <div class="agent-output">📄 docs/specs/requirements.md</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-name">Architect</div>
+            <div class="agent-skill">plan-eng-review + autoplan</div>
+            <div class="agent-owns">System design · API contracts · Data models · Java library audit (SD-JWT, mDoc)</div>
+            <div class="agent-output">📄 docs/specs/architecture.md</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-name">Security Analyst</div>
+            <div class="agent-skill">cso</div>
+            <div class="agent-owns">Threat model · Compliance gaps · JAR signing strategy · Privacy DB constraint</div>
+            <div class="agent-output">📄 docs/specs/threat-model.md</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tier 2 -->
+      <div class="tier-section tier-2" style="margin-bottom:2rem">
+        <div class="tier-header">
+          <span class="tier-badge">Tier 2</span>
+          <span class="tier-desc">Development — unlocked after Phase Gate 0, run in parallel</span>
+        </div>
+        <div class="agent-grid">
+          <div class="agent-card">
+            <div class="agent-name">Core Verifier Dev</div>
+            <div class="agent-skill">superpowers:executing-plans</div>
+            <div class="agent-owns">Native Java 21 port of OpenID4VP / SD-JWT / mDoc / DCQL verifier · Spring Boot 3 · Maven</div>
+            <div class="agent-output">📁 /verifier-core/</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-name">API Gateway Dev</div>
+            <div class="agent-skill">superpowers:executing-plans</div>
+            <div class="agent-owns">Multi-tenant REST API · Webhooks (retry + HMAC-SHA256 + idempotency) · API keys · Java 21 / Spring Boot 3 / Maven</div>
+            <div class="agent-output">📁 /api-gateway/</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-name">Dashboard Dev</div>
+            <div class="agent-skill">frontend-design:frontend-design</div>
+            <div class="agent-owns">Admin UI · 4 screens: tenant list · verification log · result detail · API key management</div>
+            <div class="agent-output">📁 /dashboard/ <span class="badge badge-gold" style="font-size:.6rem">Phase 2</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tier 3 -->
+      <div class="tier-section tier-3" style="margin-bottom:2rem">
+        <div class="tier-header">
+          <span class="tier-badge">Tier 3</span>
+          <span class="tier-desc">Quality & Validation — unlocked after Phase Gate 1 (CI green)</span>
+        </div>
+        <div class="agent-grid">
+          <div class="agent-card">
+            <div class="agent-name">Security Pen Tester</div>
+            <div class="agent-skill">cso</div>
+            <div class="agent-owns">OpenID4VP attack surface · Nonce replay · VP forgery · Tenant isolation · JAR signing audit</div>
+            <div class="agent-output">📄 docs/reports/security-report.md</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-name">ARF Conformance Tester</div>
+            <div class="agent-skill">qa</div>
+            <div class="agent-owns">EUDI Conformance Test Suite · All required test vectors · SD-JWT + mDoc flow validation</div>
+            <div class="agent-output">📄 docs/reports/conformance-report.md</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-name">Integration Tester</div>
+            <div class="agent-skill">qa</div>
+            <div class="agent-owns">E2E flows with Android + iOS reference wallets · issuer.eudiw.dev · QR scan → webhook</div>
+            <div class="agent-output">📄 docs/reports/integration-report.md</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-name">Performance Tester</div>
+            <div class="agent-skill">benchmark</div>
+            <div class="agent-owns">k6 load test · 100 concurrent flows · p95 &lt; 2s · VP validation CPU profiling</div>
+            <div class="agent-output">📄 docs/reports/perf-report.md</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tier 4 -->
+      <div class="tier-section tier-4">
+        <div class="tier-header">
+          <span class="tier-badge">Tier 4</span>
+          <span class="tier-desc">Operations & Delivery — unlocked after Phase Gate 2 (all QA green)</span>
+        </div>
+        <div class="agent-grid">
+          <div class="agent-card">
+            <div class="agent-name">DevOps</div>
+            <div class="agent-skill">setup-deploy</div>
+            <div class="agent-owns">Docker Compose (dev) · K8s manifests (prod) · CI/CD · TLS · Redis session TTL config</div>
+            <div class="agent-output">📁 /infra/ + .github/workflows/</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-name">Monitoring</div>
+            <div class="agent-skill">canary</div>
+            <div class="agent-owns">Prometheus + Grafana · Alerting rules · SLOs · Post-deploy canary watch</div>
+            <div class="agent-output">📁 /infra/monitoring/</div>
+          </div>
+          <div class="agent-card">
+            <div class="agent-name">Delivery Manager</div>
+            <div class="agent-skill">ship + document-release</div>
+            <div class="agent-owns">Release coordination · CHANGELOG · Phase gating · Proprietary license headers on all files</div>
+            <div class="agent-output">📄 CHANGELOG.md + release tags</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Pipeline -->
+    <section class="section" id="pipeline">
+      <h2 class="section-title"><span class="section-num">04</span> Agent Interaction Pipeline</h2>
+      <p style="margin-bottom:1.5rem">The Supervisor enforces sequential phase gates. No tier starts before the previous tier's gate passes.</p>
+
+      <div class="pipeline">
+
+        <!-- Gate 0 -->
+        <div class="gate-row">
+          <div class="gate-label">
+            <span class="gate-pill active">Phase Gate 0</span>
+            <span style="font-size:.7rem;color:var(--muted);margin-top:.4rem;text-align:right">Brief + Requirements ready?</span>
+          </div>
+          <div>
+            <div class="gate-agents">
+              <span class="gate-agent-chip t1">BA Agent</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">requirements.md</span>
+            </div>
+            <div class="gate-agents" style="margin-top:.4rem">
+              <span class="gate-agent-chip t1">Architect</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">architecture.md</span>
+            </div>
+            <div class="gate-agents" style="margin-top:.4rem">
+              <span class="gate-agent-chip t1">Security Analyst</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">threat-model.md</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="width:2px;height:1.5rem;background:var(--border);margin-left:100px"></div>
+
+        <!-- Gate 1 -->
+        <div class="gate-row">
+          <div class="gate-label">
+            <span class="gate-pill">Phase Gate 1</span>
+            <span style="font-size:.7rem;color:var(--muted);margin-top:.4rem;text-align:right">Architecture approved + CI green?</span>
+          </div>
+          <div>
+            <div class="gate-agents">
+              <span class="gate-agent-chip t2">Core Verifier Dev</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">/verifier-core/</span>
+            </div>
+            <div class="gate-agents" style="margin-top:.4rem">
+              <span class="gate-agent-chip t2">API Gateway Dev</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">/api-gateway/</span>
+            </div>
+            <div class="gate-agents" style="margin-top:.4rem">
+              <span class="gate-agent-chip t4">DevOps</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">/infra/ (Docker + CI)</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="width:2px;height:1.5rem;background:var(--border);margin-left:100px"></div>
+
+        <!-- Gate 2 -->
+        <div class="gate-row">
+          <div class="gate-label">
+            <span class="gate-pill">Phase Gate 2</span>
+            <span style="font-size:.7rem;color:var(--muted);margin-top:.4rem;text-align:right">All QA reports green?</span>
+          </div>
+          <div>
+            <div class="gate-agents">
+              <span class="gate-agent-chip t3">Security Pen Tester</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">security-report.md</span>
+            </div>
+            <div class="gate-agents" style="margin-top:.4rem">
+              <span class="gate-agent-chip t3">ARF Conformance Tester</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">conformance-report.md</span>
+            </div>
+            <div class="gate-agents" style="margin-top:.4rem">
+              <span class="gate-agent-chip t3">Integration Tester</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">integration-report.md</span>
+            </div>
+            <div class="gate-agents" style="margin-top:.4rem">
+              <span class="gate-agent-chip t3">Performance Tester</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">perf-report.md</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="width:2px;height:1.5rem;background:var(--border);margin-left:100px"></div>
+
+        <!-- Gate 3 -->
+        <div class="gate-row">
+          <div class="gate-label">
+            <span class="gate-pill">Phase Gate 3</span>
+            <span style="font-size:.7rem;color:var(--muted);margin-top:.4rem;text-align:right">SaaS Core ready?</span>
+          </div>
+          <div>
+            <div class="gate-agents">
+              <span class="gate-agent-chip t2">Dashboard Dev</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">/dashboard/</span>
+            </div>
+            <div class="gate-agents" style="margin-top:.4rem">
+              <span class="gate-agent-chip t4">Monitoring</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">/infra/monitoring/</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="width:2px;height:1.5rem;background:var(--border);margin-left:100px"></div>
+
+        <!-- Gate 4 -->
+        <div class="gate-row">
+          <div class="gate-label">
+            <span class="gate-pill">Phase Gate 4</span>
+            <span style="font-size:.7rem;color:var(--muted);margin-top:.4rem;text-align:right">Production ready?</span>
+          </div>
+          <div>
+            <div class="gate-agents">
+              <span class="gate-agent-chip t4">Delivery Manager</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">CHANGELOG + release tag</span>
+            </div>
+            <div class="gate-agents" style="margin-top:.4rem">
+              <span class="gate-agent-chip t4">document-release</span>
+              <span class="gate-arrow">→</span>
+              <span class="gate-output">updated docs</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- 05 Supervisor -->
+    <section class="section" id="supervisor">
+      <h2 class="section-title"><span class="section-num">05</span> Supervisor Agent Design</h2>
+      <p style="margin-bottom:1.25rem">The Supervisor is the only always-running agent. It reads each agent's output artifact to verify gate criteria before dispatching the next tier.</p>
+
+      <div class="supervisor-box">
+        <div class="supervisor-title">Supervisor responsibilities</div>
+        <div class="supervisor-grid">
+          <div class="supervisor-item">Reads output artifacts to verify gate criteria</div>
+          <div class="supervisor-item">Dispatches next-tier agents only when gate passes</div>
+          <div class="supervisor-item">Logs every decision to <code>SUPERVISOR-LOG.md</code></div>
+          <div class="supervisor-item">Escalates blockers to user via AskUserQuestion</div>
+          <div class="supervisor-item">Tracks ARF spec updates weekly, notifies BA + Architect</div>
+          <div class="supervisor-item">Restarts from last checkpoint if it crashes</div>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">Evolution path (Taste Decision #9)</div>
+        <p><strong>v1 (Phase 1):</strong> Bash gate checker — lightweight, fast to build, unblocks Tier 2 immediately.<br>
+        <strong>v2 (Phase 2):</strong> Anthropic Agent SDK app — persistent process, richer orchestration, real-time monitoring.</p>
+      </div>
+
+      <pre><code># Conceptual — Supervisor v2 via Anthropic Agent SDK
+supervisor = SupervisorAgent(
+    project="eudi-wallet",
+    plan_file="docs/plans/AGENT-AUTOMATION-PLAN.md",
+    agents=[ba, architect, security_analyst, core_dev, api_dev,
+            dashboard_dev, pen_tester, arf_tester, integration_tester,
+            perf_tester, devops, monitoring, delivery],
+    gate_strategy="sequential_phases",
+    escalation="ask_user_on_blocker"
+)</code></pre>
+    </section>
+
+    <!-- 06 Phases -->
+    <section class="section" id="phases">
+      <h2 class="section-title"><span class="section-num">06</span> Phase Mapping</h2>
+      <div class="phase-grid">
+        <div class="phase-card phase-1">
+          <div class="phase-num">Phase 1</div>
+          <div class="phase-name">MVP</div>
+          <div class="phase-weeks">Weeks 1–4 · BA, Architect, Security, Core Dev, API Dev, DevOps</div>
+          <ul class="phase-checklist">
+            <li>Java verifier core built + unit tested</li>
+            <li>Full OpenID4VP flow with issuer.eudiw.dev</li>
+            <li>Single-tenant REST API (POST /verifications → QR → webhook)</li>
+            <li>Docker Compose + TLS deployed</li>
+            <li>Security Analyst signs off on signing keys</li>
+            <li>ARF conformance basic flow passes</li>
+          </ul>
+        </div>
+        <div class="phase-card phase-2">
+          <div class="phase-num">Phase 2</div>
+          <div class="phase-name">SaaS Core</div>
+          <div class="phase-weeks">Weeks 5–10 · API Dev, Dashboard, QA agents, Monitoring</div>
+          <ul class="phase-checklist">
+            <li>Multi-tenant isolation verified</li>
+            <li>Webhooks + API keys working</li>
+            <li>Dashboard: 4 screens deployed</li>
+            <li>SD-JWT + mDoc (mDL) both tested</li>
+            <li>p95 latency &lt; 2s @ 100 concurrent users</li>
+            <li>Zero critical security findings</li>
+          </ul>
+        </div>
+        <div class="phase-card phase-3">
+          <div class="phase-num">Phase 3</div>
+          <div class="phase-name">Production & Scale</div>
+          <div class="phase-weeks">All agents · Delivery Manager leads</div>
+          <ul class="phase-checklist">
+            <li>ANSSI Trusted Lists registration initiated</li>
+            <li>K8s prod deploy with auto-scaling</li>
+            <li>Canary monitoring live</li>
+            <li>SLA agreement drafted</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07 Exists -->
+    <section class="section" id="exists">
+      <h2 class="section-title"><span class="section-num">07</span> What Already Exists</h2>
+      <table class="exists-table">
+        <thead><tr><th>Sub-problem</th><th>Existing resource</th></tr></thead>
+        <tbody>
+          <tr><td>OpenID4VP protocol reference</td><td><code>eudi-srv-verifier-endpoint</code> (Kotlin — read-only reference, not forked)</td></tr>
+          <tr><td>JWT/JWS/JWE signing (Java)</td><td><code>nimbus-jose-jwt</code> Maven library</td></tr>
+          <tr><td>SD-JWT Java parsing</td><td><code>sd-jwt</code> community Java library (Architect evaluates in Tier 1)</td></tr>
+          <tr><td>mDoc/CBOR parsing (Java)</td><td><code>cbor-java</code> + ISO 18013-5 spec (Core Verifier Dev implements)</td></tr>
+          <tr><td>Demo issuer for testing</td><td><code>issuer.eudiw.dev</code></td></tr>
+          <tr><td>Reference wallet apps</td><td><code>eudi-app-android-wallet-ui</code> + iOS equivalent</td></tr>
+          <tr><td>ARF spec</td><td><code>eudi-doc-architecture-and-reference-framework</code> (GitHub, versioned)</td></tr>
+          <tr><td>Conformance test suite</td><td>EUDI official conformance test suite (Commission)</td></tr>
+          <tr><td>Skill infrastructure</td><td>gstack + superpowers skill ecosystem</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 08 Not in scope -->
+    <section class="section" id="not-scope">
+      <h2 class="section-title"><span class="section-num">08</span> Not In Scope</h2>
+      <ul class="not-scope-list">
+        <li>Wallet Provider implementation (State-mandated)</li>
+        <li>PID Issuer (public administration only)</li>
+        <li>Proximity / BLE / NFC flows (Phase 3)</li>
+        <li>Trusted Lists registration (Phase 3)</li>
+        <li>Multi-region K8s (Phase 3)</li>
+        <li>Mobile SDK for clients (post-Phase 3)</li>
+        <li>Any Kotlin code — Java 21 only</li>
+        <li>Any Gradle build files — Maven only</li>
+        <li>Open source release or public repository</li>
+      </ul>
+    </section>
+
+    <!-- 09 Risks -->
+    <section class="section" id="risks">
+      <h2 class="section-title"><span class="section-num">09</span> Risk Registry</h2>
+      <table>
+        <thead><tr><th>Risk</th><th>Severity</th><th>Owner Agent</th><th>Mitigation</th></tr></thead>
+        <tbody>
+          <tr class="risk-row">
+            <td>Java OpenID4VP port correctness</td>
+            <td><span class="sev-critical">Critical</span></td>
+            <td>Core Verifier Dev + ARF Conformance Tester</td>
+            <td>Cross-check every protocol step against Kotlin reference. Conformance suite must pass before Phase Gate 1.</td>
+          </tr>
+          <tr class="risk-row">
+            <td>Multi-tenant data leak</td>
+            <td><span class="sev-critical">Critical</span></td>
+            <td>Security Pen Tester</td>
+            <td>Tenant isolation tests required for every API change</td>
+          </tr>
+          <tr class="risk-row">
+            <td>Signing key misconfig in prod</td>
+            <td><span class="sev-critical">Critical</span></td>
+            <td>Security Analyst</td>
+            <td>Key rotation runbook, Supervisor gate on cert validity</td>
+          </tr>
+          <tr class="risk-row">
+            <td>ARF spec breaking change mid-build</td>
+            <td><span class="sev-high">High</span></td>
+            <td>BA + Architect</td>
+            <td>Weekly ARF watch, Supervisor triggers re-arch if breaking</td>
+          </tr>
+          <tr class="risk-row">
+            <td>No mature SD-JWT Java library</td>
+            <td><span class="sev-high">High</span></td>
+            <td>Architect</td>
+            <td>Evaluate 2-3 candidates in Tier 1. If none fit, Core Dev implements from IETF draft.</td>
+          </tr>
+          <tr class="risk-row">
+            <td>mDoc CBOR parsing complexity</td>
+            <td><span class="sev-medium">Medium</span></td>
+            <td>Core Verifier Dev</td>
+            <td>Implement against ISO 18013-5 spec + validate with reference wallet</td>
+          </tr>
+          <tr class="risk-row">
+            <td>Wallet interop gaps</td>
+            <td><span class="sev-medium">Medium</span></td>
+            <td>ARF Conformance Tester</td>
+            <td>Test against all 3 reference wallets before gate</td>
+          </tr>
+          <tr class="risk-row">
+            <td>OpenID4VP spec evolution</td>
+            <td><span class="sev-medium">Medium</span></td>
+            <td>BA + Security Analyst</td>
+            <td>Monitor OpenID Foundation drafts</td>
+          </tr>
+          <tr class="risk-row">
+            <td>IP / license exposure</td>
+            <td><span class="sev-low">Low</span></td>
+            <td>Delivery Manager</td>
+            <td>All repos private from day 1, proprietary license header on all files</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 10 Tests -->
+    <section class="section" id="tests">
+      <h2 class="section-title"><span class="section-num">10</span> Test Plan</h2>
+      <table>
+        <thead><tr><th>Type</th><th>What</th><th>Agent</th></tr></thead>
+        <tbody>
+          <tr><td>Unit</td><td>Spring Boot slice tests on verifier core + API gateway</td><td>Core Dev / API Dev</td></tr>
+          <tr><td>Integration</td><td>Full OpenID4VP flow with <code>issuer.eudiw.dev</code> + reference wallets</td><td>Integration Tester</td></tr>
+          <tr><td>Security</td><td>OWASP Top 10 · nonce replay attacks · VP token forgery · tenant isolation</td><td>Security Pen Tester</td></tr>
+          <tr><td>Conformance</td><td>EUDI official conformance test suite (all required test vectors)</td><td>ARF Conformance Tester</td></tr>
+          <tr><td>Performance</td><td>k6 · 100 concurrent verification flows · p95 &lt; 2s</td><td>Performance Tester</td></tr>
+          <tr><td>E2E</td><td>Android + iOS reference wallet → QR scan → webhook delivery</td><td>Integration Tester</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- 11 Decisions -->
+    <section class="section" id="decisions">
+      <h2 class="section-title"><span class="section-num">11</span> Decision Audit Trail</h2>
+      <p style="margin-bottom:1.25rem">All decisions made autonomously during the autoplan review pipeline. 7 mechanical (one right answer), 2 taste (your call).</p>
+      <table>
+        <thead><tr><th>#</th><th>Phase</th><th>Decision</th><th>Type</th><th>Principle</th><th>Rationale</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>1</td><td>CEO</td>
+            <td>Tiered agents + Supervisor (Option A)</td>
+            <td><span class="decision-class-mechanical">Mechanical</span></td>
+            <td>P1+P5</td>
+            <td>Only approach with phase gates and domain clarity</td>
+          </tr>
+          <tr>
+            <td>2</td><td>CEO</td>
+            <td>Dashboard design spec deferred to Phase 2</td>
+            <td><span class="decision-class-taste">Taste</span></td>
+            <td>P3</td>
+            <td>Dashboard Dev agent owns the design — not needed in plan doc</td>
+          </tr>
+          <tr>
+            <td>3</td><td>CEO</td>
+            <td>Privacy enforcement as explicit gate criterion</td>
+            <td><span class="decision-class-mechanical">Mechanical</span></td>
+            <td>P1</td>
+            <td>"No attributes stored" must be verified at DB schema level</td>
+          </tr>
+          <tr>
+            <td>4</td><td>CEO</td>
+            <td>ARF weekly watch assigned to BA Agent</td>
+            <td><span class="decision-class-mechanical">Mechanical</span></td>
+            <td>P2</td>
+            <td>ARF is actively updated — drift causes compliance failure</td>
+          </tr>
+          <tr>
+            <td>5</td><td>Design</td>
+            <td>Dashboard min = 4 screens (tenant list, log, result, API keys)</td>
+            <td><span class="decision-class-taste">Taste</span></td>
+            <td>P5</td>
+            <td>Explicit target over vague "admin UI"</td>
+          </tr>
+          <tr>
+            <td>6</td><td>Eng</td>
+            <td>Tenant isolation as explicit Phase Gate 1 criterion</td>
+            <td><span class="decision-class-mechanical">Mechanical</span></td>
+            <td>P1</td>
+            <td>Multi-tenant SaaS — isolation failure is a critical security bug</td>
+          </tr>
+          <tr>
+            <td>7</td><td>Eng</td>
+            <td>Webhook: retry 3x + HMAC-SHA256 + idempotency key</td>
+            <td><span class="decision-class-mechanical">Mechanical</span></td>
+            <td>P1</td>
+            <td>Missing these causes silent data loss and client security issues</td>
+          </tr>
+          <tr>
+            <td>8</td><td>Eng</td>
+            <td>DB stores result only — never raw VP token</td>
+            <td><span class="decision-class-mechanical">Mechanical</span></td>
+            <td>P1+P4</td>
+            <td>RGPD + privacy-by-design promise — non-negotiable</td>
+          </tr>
+          <tr>
+            <td>9</td><td>Eng</td>
+            <td>Supervisor v1 = bash, v2 = Agent SDK (Phase 2)</td>
+            <td><span class="decision-class-taste">Taste</span></td>
+            <td>P3+P5</td>
+            <td>Pragmatic evolution path — reduces Phase 1 implementation risk</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// Active sidebar link on scroll
+const links = document.querySelectorAll('.sidebar-link');
+const sections = document.querySelectorAll('.section');
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(l => l.classList.remove('active'));
+      const active = document.querySelector(`.sidebar-link[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, {threshold: 0.3, rootMargin: '-80px 0px -60% 0px'});
+sections.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>
