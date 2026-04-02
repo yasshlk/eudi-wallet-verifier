@@ -1,0 +1,250 @@
+<!-- /autoplan restore point: /Users/yassine/.gstack/projects/eudi-wallet/main-autoplan-restore-20260402-223714.md -->
+# EUDI Wallet Verifier — Multi-Agent Automation Plan
+
+> Project: EUDI Wallet Verifier SaaS
+> Branch: main
+> Date: 2026-04-02
+> Status: DRAFT — pending autoplan review
+
+---
+
+## Problem Statement
+
+Building the EUDI Wallet Verifier SaaS requires coordinating work across:
+regulatory compliance, architecture, Kotlin/Java backend development, frontend,
+security, DevOps, QA, performance testing, ARF conformance, and delivery.
+
+A single-agent or manual approach will miss cross-cutting concerns, create
+bottlenecks, and fail to enforce phase gates. The solution: a supervised
+multi-agent pipeline where each agent owns a clear domain, produces verifiable
+outputs, and passes work through a Supervisor that enforces quality gates
+before the next phase begins.
+
+---
+
+## Premises
+
+1. The project will follow the 3-phase roadmap from eudi.md (MVP → SaaS Core → Production)
+2. The official EU Commission fork (`eudi-srv-verifier-endpoint`) is the correct base
+3. Each agent maps to exactly one domain — no agent does two jobs
+4. The Supervisor Agent is the single source of truth for phase gates and progress
+5. Agents communicate via shared artifacts (specs, PRs, test reports) not direct calls
+6. Claude Code + Anthropic Agent SDK is the runtime for all agents
+
+---
+
+## Agent Roster
+
+### Tier 1 — Strategy & Design (run first, unblock everyone else)
+
+| Agent | Skill | Owns | Output |
+|---|---|---|---|
+| **Business Analyst** | `superpowers:brainstorming` | eIDAS/ARF requirements → acceptance criteria | `docs/specs/requirements.md` |
+| **Architect** | `plan-eng-review` + `autoplan` | System design, API contracts, data models | `docs/specs/architecture.md` |
+| **Security Analyst** | `cso` | Threat model, compliance gaps, signing strategy | `docs/specs/threat-model.md` |
+
+### Tier 2 — Development (parallel after Tier 1 artifacts are ready)
+
+| Agent | Skill | Owns | Output |
+|---|---|---|---|
+| **Core Verifier Dev** | `superpowers:executing-plans` | Fork + adapt `eudi-srv-verifier-endpoint` (Kotlin) | `/verifier-core/` |
+| **API Gateway Dev** | `superpowers:executing-plans` | Multi-tenant REST API layer (Java 21 / Spring Boot) | `/api-gateway/` |
+| **Dashboard Dev** | `frontend-design:frontend-design` | Admin UI (tenant config, logs, results) | `/dashboard/` |
+
+### Tier 3 — Quality & Validation (run after each dev increment)
+
+| Agent | Skill | Owns | Output |
+|---|---|---|---|
+| **Security Pen Tester** | `cso` | OpenID4VP attack surface, JAR signing, session hijack | `docs/reports/security-report.md` |
+| **ARF Conformance Tester** | `qa` | EUDI Conformance Test Suite runs, ARF compliance gaps | `docs/reports/conformance-report.md` |
+| **Integration Tester** | `qa` | E2E flows with reference wallets (Android/iOS) | `docs/reports/integration-report.md` |
+| **Performance Tester** | `benchmark` | Load tests, SLA validation (latency p95, throughput) | `docs/reports/perf-report.md` |
+
+### Tier 4 — Operations & Delivery
+
+| Agent | Skill | Owns | Output |
+|---|---|---|---|
+| **DevOps** | `setup-deploy` | Docker Compose, K8s manifests, CI/CD, TLS | `/infra/` + `.github/workflows/` |
+| **Monitoring** | `canary` | Prometheus/Grafana setup, alerting rules, SLOs | `/infra/monitoring/` |
+| **Delivery Manager** | `ship` + `document-release` | Release coordination, CHANGELOG, phase gating | `CHANGELOG.md` + release tags |
+
+### Tier 0 — Supervisor (always running)
+
+| Agent | Skill | Owns | Output |
+|---|---|---|---|
+| **Supervisor** | custom (`anthropic-skills:skill-creator`) | Phase gates, progress tracking, blocker resolution, agent coordination | `SUPERVISOR-LOG.md` |
+
+---
+
+## Agent Interaction Model
+
+```
+Supervisor
+    │
+    ├── Phase Gate 0: Brief + Requirements ready?
+    │       └── BA Agent ──────────────────▶ requirements.md
+    │       └── Architect Agent ────────────▶ architecture.md
+    │       └── Security Analyst ───────────▶ threat-model.md
+    │
+    ├── Phase Gate 1: Architecture approved?
+    │       └── Core Verifier Dev ──────────▶ /verifier-core/ (fork + adapt)
+    │       └── API Gateway Dev ────────────▶ /api-gateway/
+    │       └── DevOps Agent ───────────────▶ /infra/ (Docker Compose + CI)
+    │
+    ├── Phase Gate 2: MVP build passing CI?
+    │       └── Security Pen Tester ────────▶ security-report.md
+    │       └── ARF Conformance Tester ─────▶ conformance-report.md
+    │       └── Integration Tester ─────────▶ integration-report.md
+    │       └── Performance Tester ─────────▶ perf-report.md
+    │
+    ├── Phase Gate 3: All QA reports green?
+    │       └── Dashboard Dev ──────────────▶ /dashboard/
+    │       └── Monitoring Agent ───────────▶ /infra/monitoring/
+    │
+    └── Phase Gate 4: SaaS Core ready?
+            └── Delivery Manager ───────────▶ CHANGELOG + release tag
+            └── document-release ───────────▶ updated docs
+```
+
+---
+
+## Phase Mapping to Roadmap
+
+### Phase 1 — MVP (Weeks 1-4)
+
+Agents active: BA, Architect, Security Analyst, Core Verifier Dev, API Gateway Dev, DevOps
+
+Gate criteria:
+- [ ] Fork deployed locally with Docker Compose + TLS
+- [ ] Full OpenID4VP flow verified with reference wallet + issuer.eudiw.dev
+- [ ] Single-tenant REST API working (POST /verifications → QR → webhook)
+- [ ] Security Analyst signs off on signing key setup
+- [ ] ARF Conformance Tester passes basic flow tests
+
+### Phase 2 — SaaS Core (Weeks 5-10)
+
+Agents active: API Gateway Dev, Dashboard Dev, Security Pen Tester,
+ARF Conformance Tester, Integration Tester, Performance Tester, Monitoring
+
+Gate criteria:
+- [ ] Multi-tenant isolation verified
+- [ ] Webhooks + API keys working
+- [ ] Dashboard deployed (config + logs + results)
+- [ ] SD-JWT + mDoc (mDL) both tested
+- [ ] p95 latency < 2s for full verification flow under 100 concurrent users
+- [ ] Zero critical findings in security report
+
+### Phase 3 — Production & Scale
+
+Agents active: All, led by Delivery Manager + Monitoring + Security
+
+Gate criteria:
+- [ ] Trusted Lists registration initiated (ANSSI France)
+- [ ] K8s prod deploy with auto-scaling
+- [ ] Canary monitoring live
+- [ ] SLA agreement drafted
+
+---
+
+## Supervisor Agent Design
+
+The Supervisor is a persistent agent built with the Anthropic Agent SDK.
+
+```python
+# Conceptual — implemented via anthropic-skills:skill-creator
+supervisor = SupervisorAgent(
+    project="eudi-wallet",
+    plan_file="docs/plans/AGENT-AUTOMATION-PLAN.md",
+    agents=[ba, architect, security_analyst, core_dev, api_dev,
+            dashboard_dev, pen_tester, arf_tester, integration_tester,
+            perf_tester, devops, monitoring, delivery],
+    gate_strategy="sequential_phases",
+    escalation="ask_user_on_blocker"
+)
+```
+
+Responsibilities:
+- Reads each agent's output artifact to verify gate criteria
+- Dispatches next-tier agents only when gate passes
+- Logs every decision to `SUPERVISOR-LOG.md`
+- Escalates blockers to the user via `AskUserQuestion`
+- Tracks ARF spec updates (weekly) and notifies BA + Architect
+
+---
+
+## What Already Exists
+
+| Sub-problem | Existing resource |
+|---|---|
+| Verifier protocol core | `github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint` (fork) |
+| Demo issuer for testing | `issuer.eudiw.dev` |
+| Reference wallet apps | `eudi-app-android-wallet-ui` + `eudi-app-ios-wallet-ui` |
+| ARF spec | `eudi-doc-architecture-and-reference-framework` (GitHub) |
+| Conformance test suite | EUDI Conformance Test Suite (Commission) |
+| Skill infrastructure | gstack + superpowers skill ecosystem (this project) |
+
+---
+
+## NOT In Scope (Phase 1)
+
+- Wallet Provider implementation (State-mandated, not our role)
+- PID Issuer (public administration only)
+- Proximity/BLE/NFC flows (ISO 18013-5 § proximity — Phase 3)
+- Trusted Lists registration (Phase 3)
+- Multi-region K8s (Phase 3)
+- Mobile SDK for clients (post-Phase 3)
+
+---
+
+## Error & Risk Registry
+
+| Risk | Severity | Owner Agent | Mitigation |
+|---|---|---|---|
+| ARF spec changes mid-build | High | BA + Architect | Weekly ARF watch, Supervisor triggers re-arch if breaking |
+| Fork diverges from upstream | High | Core Verifier Dev | Monthly upstream sync PR |
+| Signing key misconfig in prod | Critical | Security Analyst | Key rotation runbook, Supervisor gate on cert validity |
+| Wallet interop gaps | Medium | ARF Conformance Tester | Test against all 3 reference wallets before gate |
+| Multi-tenant data leak | Critical | Security Pen Tester | Tenant isolation tests required for every API change |
+| OpenID4VP spec evolution | Medium | BA + Security Analyst | Monitor OpenID Foundation drafts |
+
+---
+
+## Test Plan
+
+- Unit: Spring Boot slice tests on verifier core + API gateway
+- Integration: Full OpenID4VP flow with `issuer.eudiw.dev` + reference wallets
+- Security: OWASP Top 10 on API surface, nonce reuse attacks, VP replay attacks
+- Conformance: EUDI official conformance test suite (all required test vectors)
+- Performance: k6 load test — 100 concurrent verification flows, p95 < 2s
+- E2E: Android + iOS reference wallet → QR scan → webhook delivery
+
+---
+
+## GSTACK REVIEW REPORT
+
+| Review | Trigger | Why | Runs | Status | Findings |
+|--------|---------|-----|------|--------|----------|
+| CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | — | — |
+| Codex Review | `/codex review` | Independent 2nd opinion | 0 | — | — |
+| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 0 | — | — |
+| Design Review | `/plan-design-review` | UI/UX gaps | 0 | — | — |
+
+**VERDICT:** autoplan complete — see Decision Audit Trail below.
+
+---
+
+## Decision Audit Trail
+
+<!-- AUTONOMOUS DECISION LOG -->
+
+| # | Phase | Decision | Classification | Principle | Rationale | Rejected |
+|---|-------|----------|----------------|-----------|-----------|----------|
+| 1 | CEO | Use Tiered agents + Supervisor (Option A) | Mechanical | P1+P5 | Only approach with phase gates and domain clarity | Option B (no gates), Option C (fully parallel) |
+| 2 | CEO | Dashboard design spec deferred to Phase 2 kickoff | Taste | P3 | Plan doc doesn't need full wireframes — Dashboard Dev agent owns that | Requiring full wireframes now |
+| 3 | CEO | Privacy enforcement flagged as explicit gate criterion | Mechanical | P1 | "No attributes stored" must be verified at DB schema level, not just stated | Leaving it as prose |
+| 4 | CEO | ARF weekly watch assigned to BA Agent | Mechanical | P2 | ARF is actively updated; drift without monitoring causes compliance failure | Manual / ad-hoc watch |
+| 5 | Design | Dashboard min viable = 4 screens (tenant list, verification log, result detail, API keys) | Taste | P5 | Explicit over vague — Dashboard Dev needs a target, not "admin UI" | Full design spec at plan stage |
+| 6 | Eng | Tenant isolation added as explicit Phase Gate 1 criterion | Mechanical | P1 | Multi-tenant SaaS — isolation failure is a critical security bug | Implicit assumption |
+| 7 | Eng | Webhook dispatcher scope: retry (3x), HMAC-SHA256, idempotency key | Mechanical | P1 | Missing these causes silent data loss and security issues for clients | Basic fire-and-forget webhook |
+| 8 | Eng | Privacy DB constraint: store result only, never raw VP token | Mechanical | P1+P4 | RGPD + brief's privacy-by-design promise — non-negotiable | Storing full VP for debugging |
+| 9 | Eng | Supervisor v1 = bash gate checker, v2 = Agent SDK app (Phase 2) | Taste | P3+P5 | Reduces implementation risk; pragmatic evolution path | Full Agent SDK from day 1 |
