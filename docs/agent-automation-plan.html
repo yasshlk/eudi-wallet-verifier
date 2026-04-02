@@ -218,6 +218,7 @@ a:hover{text-decoration:underline}
     <a href="#exists" class="sidebar-link">What Already Exists</a>
     <a href="#not-scope" class="sidebar-link">Not In Scope</a>
     <div class="sidebar-section">Product</div>
+    <a href="#certifications" class="sidebar-link">Certifications</a>
     <a href="#monetization" class="sidebar-link">Monetization</a>
     <a href="#why-us" class="sidebar-link">Why Not Open Source?</a>
     <a href="#saas-reqs" class="sidebar-link">SaaS Requirements</a>
@@ -688,9 +689,148 @@ supervisor = SupervisorAgent(
       </ul>
     </section>
 
-    <!-- 09 Monetization -->
+    <!-- 09 Certifications -->
+    <section class="section" id="certifications">
+      <h2 class="section-title"><span class="section-num">09</span> Certifications &amp; Authorizations</h2>
+
+      <div class="subsection">
+        <div class="subsection-title">Category 1 — Mandatory (Legal Requirement)</div>
+        <div style="display:flex;flex-direction:column;gap:.75rem">
+          <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:var(--radius-lg);padding:1rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
+              <span style="font-weight:700">RGPD / GDPR Compliance</span>
+              <span class="badge badge-red">Before first client</span>
+            </div>
+            <div style="font-size:.8rem;color:var(--muted)">DPA (Article 28), privacy policy, sub-processor list, data retention policy. Legal obligation — not a certification.</div>
+            <div style="display:flex;gap:1.5rem;margin-top:.5rem">
+              <span style="font-size:.75rem;color:var(--muted)">⏱ 2–3 weeks</span><span style="font-size:.75rem;color:var(--muted)">€ 2–5k legal</span>
+            </div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:var(--radius-lg);padding:1rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
+              <span style="font-weight:700">EUDI ARF Conformance</span>
+              <span class="badge badge-red">Before Phase Gate 1</span>
+            </div>
+            <div style="font-size:.8rem;color:var(--muted)">Pass the EU Commission's official conformance test suite. Without it, wallets may refuse to interact with our verifier.</div>
+            <div style="display:flex;gap:1.5rem;margin-top:.5rem">
+              <span style="font-size:.75rem;color:var(--muted)">⏱ 2–4 weeks (real wallet devices required)</span><span style="font-size:.75rem;color:var(--muted)">€ Free — labor only</span>
+            </div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:var(--radius-lg);padding:1rem">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.4rem">
+              <span style="font-weight:700">DORA Compliance Documentation</span>
+              <span class="badge badge-red">Before any bank signs</span>
+            </div>
+            <div style="font-size:.8rem;color:var(--muted)">ICT risk management policy, incident response plan, resilience test results, SLA guarantees. Banks audit us directly.</div>
+            <div style="display:flex;gap:1.5rem;margin-top:.5rem">
+              <span style="font-size:.75rem;color:var(--muted)">⏱ 4–6 weeks + ongoing</span><span style="font-size:.75rem;color:var(--muted)">€ 3–8k</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Category 2 — Commercial Gate (Banks Won't Sign Without These)</div>
+        <div style="background:var(--surface);border:1px solid var(--orange);border-radius:var(--radius-lg);padding:1.25rem;margin-bottom:.75rem">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.75rem">
+            <span style="font-weight:700;font-size:1rem">ISO 27001 <span style="font-size:.8rem;font-weight:500;color:var(--orange)">← Start Day 1 — 9–12 month blocker</span></span>
+            <span class="badge badge-orange">Most critical</span>
+          </div>
+          <table style="margin-bottom:.75rem">
+            <thead><tr><th>Phase</th><th>What</th><th>Duration</th></tr></thead>
+            <tbody>
+              <tr><td>Gap analysis</td><td>Assess state vs. ISO 27001 controls</td><td>3–4 weeks</td></tr>
+              <tr><td>Implement controls</td><td>Policies, access mgmt, incident response, asset inventory</td><td>2–4 months</td></tr>
+              <tr><td style="color:var(--red);font-weight:600">Evidence collection</td><td style="color:var(--red)">System runs under controls — hard minimum, no shortcut</td><td style="color:var(--red);font-weight:600">3 months</td></tr>
+              <tr><td>Internal audit</td><td>Pre-certification dry run</td><td>2–3 weeks</td></tr>
+              <tr><td>External audit S1</td><td>Auditor reviews documentation</td><td>1–2 weeks</td></tr>
+              <tr><td>External audit S2</td><td>Auditor tests implementation on-site</td><td>1–2 weeks</td></tr>
+              <tr style="background:var(--orange-h)"><td><strong>Total</strong></td><td></td><td><strong>9–12 months</strong></td></tr>
+            </tbody>
+          </table>
+          <div style="font-size:.78rem;color:var(--muted)">Cost: €15–30k · Annual surveillance: €5–8k/year</div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:var(--radius-lg);padding:1rem">
+            <div style="font-weight:700;margin-bottom:.3rem">PASSI Pentest</div>
+            <div style="font-size:.78rem;color:var(--muted);margin-bottom:.4rem">ANSSI-qualified pentest. Banks request the report during procurement. Firms: Wavestone, Synacktiv, Intrinsec.</div>
+            <div style="font-size:.75rem;color:var(--gold)">⏱ 6–10 weeks total · € 15–25k · Annual</div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:var(--radius-lg);padding:1rem">
+            <div style="font-weight:700;margin-bottom:.3rem">SOC 2 Type I → II</div>
+            <div style="font-size:.78rem;color:var(--muted);margin-bottom:.4rem">Type I: point-in-time. Type II: 12-month observation period — cannot be shortened by any means.</div>
+            <div style="font-size:.75rem;color:var(--gold)">⏱ Type I: 3–6 mo · Type II: 14–18 mo · € 20–60k</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Category 3 — Government &amp; Sovereign Tier</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.75rem">
+          <div style="background:var(--surface);border:1px solid var(--purple);border-left:3px solid var(--purple);border-radius:var(--radius-lg);padding:1rem">
+            <div style="font-weight:700;margin-bottom:.3rem">SecNumCloud</div>
+            <div style="font-size:.78rem;color:var(--muted);margin-bottom:.4rem">Host on OVHcloud HPC — already SecNumCloud-qualified. We inherit their qualification. No need to certify our own infra.</div>
+            <div style="font-size:.75rem;color:var(--purple)">⏱ Days + 2–4 weeks docs · € 30–40% infra premium</div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--purple);border-left:3px solid var(--purple);border-radius:var(--radius-lg);padding:1rem">
+            <div style="font-weight:700;margin-bottom:.3rem">ANSSI Trusted Lists</div>
+            <div style="font-size:.78rem;color:var(--muted);margin-bottom:.4rem">Recognized Verifier on France's TSL. Required for govt + high-stakes verifications. Needs ISO 27001 + EUDI conformance first.</div>
+            <div style="font-size:.75rem;color:var(--purple)">⏱ 6–12 months after prerequisites · € 5–10k</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Category 4 — Competitive Advantage (Phase 3)</div>
+        <table>
+          <thead><tr><th>Certification</th><th>What</th><th>Timeline</th><th>Cost</th></tr></thead>
+          <tbody>
+            <tr><td><strong>ISO 14001</strong></td><td>Environmental — public procurement green scoring</td><td>9–12 months</td><td>€10–20k</td></tr>
+            <tr><td><strong>INR Numérique Responsable</strong></td><td>French responsible digital label</td><td>3–6 months</td><td>€5–10k</td></tr>
+            <tr><td><strong>ISO 9001</strong></td><td>Quality management — some public tenders require it</td><td>6–9 months</td><td>€10–15k</td></tr>
+            <tr><td><strong>HDS</strong></td><td>Health data hosting — only if targeting health sector</td><td>12–18 months</td><td>€30–50k</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Master Certification Timeline</div>
+        <div style="display:flex;flex-direction:column;gap:.5rem">
+          <div style="display:grid;grid-template-columns:110px 1fr;gap:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.9rem 1rem">
+            <span style="font-size:.8rem;font-weight:700;color:var(--blue)">Month 1</span>
+            <span style="font-size:.8rem;color:var(--muted)">ISO 27001 gap analysis · RGPD DPA written · PASSI firm scheduled · EUDI conformance testing begins (parallel with MVP)</span>
+          </div>
+          <div style="display:grid;grid-template-columns:110px 1fr;gap:.75rem;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:.9rem 1rem">
+            <span style="font-size:.8rem;font-weight:700;color:var(--blue)">Month 2–4</span>
+            <span style="font-size:.8rem;color:var(--muted)">ISO 27001 controls running · PASSI pentest executes, report ready month 3 · DORA package written</span>
+          </div>
+          <div style="display:grid;grid-template-columns:110px 1fr;gap:.75rem;background:var(--surface);border:1px solid var(--red);border-left:3px solid var(--red);border-radius:var(--radius-lg);padding:.9rem 1rem">
+            <span style="font-size:.8rem;font-weight:700;color:var(--red)">Month 3–6</span>
+            <span style="font-size:.8rem;color:var(--muted)"><strong style="color:var(--red)">ISO 27001 evidence collection — 3 month hard minimum.</strong> SOC 2 Type I starts. First beta clients possible (PASSI + DORA ready).</span>
+          </div>
+          <div style="display:grid;grid-template-columns:110px 1fr;gap:.75rem;background:var(--surface);border:1px solid var(--success);border-left:3px solid var(--success);border-radius:var(--radius-lg);padding:.9rem 1rem">
+            <span style="font-size:.8rem;font-weight:700;color:var(--success)">Month 9–12</span>
+            <span style="font-size:.8rem;color:var(--muted)"><strong style="color:var(--success)">ISO 27001 certified → enterprise bank contracts unlocked.</strong> SOC 2 Type I complete. SOC 2 Type II observation starts.</span>
+          </div>
+          <div style="display:grid;grid-template-columns:110px 1fr;gap:.75rem;background:var(--surface);border:1px solid var(--purple);border-left:3px solid var(--purple);border-radius:var(--radius-lg);padding:.9rem 1rem">
+            <span style="font-size:.8rem;font-weight:700;color:var(--purple)">Month 12–18</span>
+            <span style="font-size:.8rem;color:var(--muted)">ANSSI Trusted Lists registration · SOC 2 Type II complete · SecNumCloud sovereign tier live</span>
+          </div>
+          <div style="display:grid;grid-template-columns:110px 1fr;gap:.75rem;background:var(--surface);border:1px solid var(--gold);border-left:3px solid var(--gold);border-radius:var(--radius-lg);padding:.9rem 1rem">
+            <span style="font-size:.8rem;font-weight:700;color:var(--gold)">Month 18–24</span>
+            <span style="font-size:.8rem;color:var(--muted)">ISO 14001 / INR green procurement · Full compliance stack — no deal blocked by a missing certification</span>
+          </div>
+        </div>
+        <div class="callout warn" style="margin-top:1.25rem">
+          <div class="callout-title">The rule</div>
+          <p>ISO 27001 takes 9–12 months regardless of how fast the code ships. With max Claude Code the engineering is done in <strong>6–8 weeks</strong>. Start both on the <strong>same day</strong> — the code waits for no one, but neither does the certification clock.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10 Monetization -->
     <section class="section" id="monetization">
-      <h2 class="section-title"><span class="section-num">09</span> Monetization Strategy</h2>
+      <h2 class="section-title"><span class="section-num">10</span> Monetization Strategy</h2>
 
       <!-- Positioning -->
       <div class="subsection">
@@ -856,7 +996,7 @@ supervisor = SupervisorAgent(
 
     <!-- 10 Why Not Open Source -->
     <section class="section" id="why-us">
-      <h2 class="section-title"><span class="section-num">10</span> Why Not the Open Source Solution?</h2>
+      <h2 class="section-title"><span class="section-num">11</span> Why Not the Open Source Solution?</h2>
       <p style="margin-bottom:1.25rem">The EU Commission's <code>eudi-srv-verifier-endpoint</code> is free and ARF-compliant. Here's what a bank actually gets if they take it — vs. what they still need to build.</p>
 
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
@@ -904,7 +1044,7 @@ supervisor = SupervisorAgent(
 
     <!-- 10 SaaS Requirements -->
     <section class="section" id="saas-reqs">
-      <h2 class="section-title"><span class="section-num">11</span> SaaS Requirements — Banks & French Government</h2>
+      <h2 class="section-title"><span class="section-num">12</span> SaaS Requirements — Banks & French Government</h2>
 
       <!-- Hosting tiers -->
       <div class="subsection">
@@ -1068,7 +1208,7 @@ supervisor = SupervisorAgent(
 
     <!-- 11 Risks -->
     <section class="section" id="risks">
-      <h2 class="section-title"><span class="section-num">12</span> Risk Registry</h2>
+      <h2 class="section-title"><span class="section-num">13</span> Risk Registry</h2>
       <table>
         <thead><tr><th>Risk</th><th>Severity</th><th>Owner Agent</th><th>Mitigation</th></tr></thead>
         <tbody>
@@ -1132,7 +1272,7 @@ supervisor = SupervisorAgent(
 
     <!-- 10 Tests -->
     <section class="section" id="tests">
-      <h2 class="section-title"><span class="section-num">13</span> Test Plan</h2>
+      <h2 class="section-title"><span class="section-num">14</span> Test Plan</h2>
       <table>
         <thead><tr><th>Type</th><th>What</th><th>Agent</th></tr></thead>
         <tbody>
@@ -1148,7 +1288,7 @@ supervisor = SupervisorAgent(
 
     <!-- 11 Decisions -->
     <section class="section" id="decisions">
-      <h2 class="section-title"><span class="section-num">14</span> Decision Audit Trail</h2>
+      <h2 class="section-title"><span class="section-num">15</span> Decision Audit Trail</h2>
       <p style="margin-bottom:1.25rem">All decisions made autonomously during the autoplan review pipeline. 7 mechanical (one right answer), 2 taste (your call).</p>
       <table>
         <thead><tr><th>#</th><th>Phase</th><th>Decision</th><th>Type</th><th>Principle</th><th>Rationale</th></tr></thead>

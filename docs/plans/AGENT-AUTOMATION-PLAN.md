@@ -238,6 +238,118 @@ Responsibilities:
 
 ---
 
+## Certifications & Authorizations
+
+### Category 1 — Mandatory (Legal Requirement)
+
+**RGPD / GDPR Compliance**
+Not a certification — a legal obligation. Must be in place before any client sends us user data.
+- DPA template (Article 28), privacy policy, sub-processor list, data retention policy
+- Timeline: 2–3 weeks with a lawyer · Cost: €2–5k legal fees
+
+**EUDI ARF Conformance**
+Not a certification — passing the EU Commission's official conformance test suite. Without it wallets may refuse to interact with our verifier.
+- Run EUDI Conformance Test Suite against the verifier core
+- Timeline: 2–4 weeks once verifier core is built (requires real wallet devices)
+- Cost: Free (Commission provides the suite) — labor only
+
+**DORA Compliance Documentation**
+Banks audit us themselves. Required for any financial sector client.
+- ICT risk management policy, incident response plan, resilience test results, SLA guarantees
+- Timeline: 4–6 weeks to write, ongoing maintenance · Cost: €3–8k
+
+---
+
+### Category 2 — Commercial Gate (Banks Won't Sign Without These)
+
+**ISO 27001** ← Start Day 1 — 9–12 month blocker
+
+| Phase | What | Duration |
+|---|---|---|
+| Gap analysis | Assess state vs. ISO 27001 controls | 3–4 weeks |
+| Implement controls | Policies, access mgmt, incident response, asset inventory | 2–4 months |
+| Evidence collection | System runs under documented controls — hard minimum | 3 months |
+| Internal audit | Pre-certification dry run | 2–3 weeks |
+| External audit Stage 1 | Auditor reviews documentation | 1–2 weeks |
+| External audit Stage 2 | Auditor tests implementation on-site | 1–2 weeks |
+| **Total** | | **9–12 months** |
+
+Cost: €15–30k. Annual surveillance: €5–8k/year.
+
+**PASSI Pentest** ← Before any bank signs
+ANSSI-qualified pentest. Banks request the report during procurement.
+- Firms: Wavestone, Synacktiv, Intrinsec
+- Timeline: 3–6 weeks scheduling + 2 weeks test + 2 weeks report = **6–10 weeks total**
+- Cost: €15–25k. Annual renewal.
+
+**SOC 2 Type I** ← Stepping stone for international banks
+- Timeline: 3–6 months · Cost: €20–40k
+
+**SOC 2 Type II** ← Large banks and US-linked clients
+- 12-month observation period — cannot be shortened
+- Timeline: 14–18 months from start · Cost: €30–60k
+- Start the observation clock as early as possible
+
+---
+
+### Category 3 — Government & Sovereign Tier
+
+**SecNumCloud (via OVHcloud hosting)**
+We don't certify our own infrastructure — we host on OVHcloud HPC which is already SecNumCloud-qualified. We inherit their qualification.
+- Time: Days (infra choice) + 2–4 weeks shared responsibility documentation
+- Cost: 30–40% infra premium. No certification fees.
+
+**ANSSI Trusted Lists Registration**
+To be listed as a recognized Verifier on France's TSL. Required for government clients and legally-recognized high-stakes verifications.
+- Prerequisites: ISO 27001 + EUDI conformance complete
+- Timeline: 6–12 months after prerequisites · Cost: €5–10k
+
+---
+
+### Category 4 — Competitive Advantage (Phase 3)
+
+| Certification | What | Timeline | Cost |
+|---|---|---|---|
+| ISO 14001 | Environmental management — public procurement green scoring | 9–12 months | €10–20k |
+| INR Numérique Responsable | French responsible digital label | 3–6 months | €5–10k |
+| ISO 9001 | Quality management — some public tenders require it | 6–9 months | €10–15k |
+| HDS | Health data hosting — only if targeting health sector | 12–18 months | €30–50k |
+
+---
+
+### Master Certification Timeline
+
+```
+Month 1     ISO 27001 gap analysis starts
+            RGPD DPA + policies written
+            PASSI firm scheduled
+            EUDI conformance testing begins (parallel with MVP build)
+
+Month 2–4   ISO 27001 controls implemented and running
+            PASSI pentest executes → report ready (month 3)
+            DORA package written
+
+Month 3–6   ISO 27001 evidence collection (3 months hard minimum)
+            SOC 2 Type I audit starts
+            First beta clients possible with PASSI report + DORA docs
+
+Month 9–12  ISO 27001 certified → first enterprise bank contracts unlocked
+            SOC 2 Type I complete
+            SOC 2 Type II observation period starts
+
+Month 12–18 ANSSI Trusted Lists registration
+            SOC 2 Type II complete
+            SecNumCloud sovereign tier live (OVHcloud)
+
+Month 18–24 ISO 14001 / INR for government green procurement
+            Full compliance stack — no deal blocked by a missing certification
+```
+
+**The rule:** ISO 27001 takes 9–12 months regardless of how fast the code ships.
+With max Claude Code the engineering is done in 6–8 weeks. Start both on the same day.
+
+---
+
 ## Monetization Strategy
 
 ### Positioning vs. Existing KYC Providers
