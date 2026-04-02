@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EUDI Wallet Verifier — Context Brief for Claude Code</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@300..700&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="light"]{
+  --color-bg:#f7f6f2;--color-surface:#f9f8f5;--color-surface-2:#fbfbf9;
+  --color-surface-offset:#f3f0ec;--color-divider:#dcd9d5;--color-border:#d4d1ca;
+  --color-text:#28251d;--color-text-muted:#7a7974;--color-text-faint:#bab9b4;
+  --color-primary:#01696f;--color-primary-hover:#0c4e54;--color-primary-highlight:#cedcd8;
+  --color-success:#437a22;--color-success-highlight:#d4dfcc;
+  --color-gold:#d19900;--color-gold-highlight:#e9e0c6;
+  --color-blue:#006494;--color-blue-highlight:#c6d8e4;
+  --color-orange:#da7101;--color-orange-highlight:#e7d7c4;
+  --color-error:#a12c7b;--color-error-highlight:#e0ced7;
+  --shadow-sm:0 1px 2px oklch(0.2 0.01 80/0.06);
+  --shadow-md:0 4px 12px oklch(0.2 0.01 80/0.08);
+  --shadow-lg:0 12px 32px oklch(0.2 0.01 80/0.12);
+  --radius-sm:0.375rem;--radius-md:0.5rem;--radius-lg:0.75rem;--radius-xl:1rem;--radius-full:9999px;
+  --font-body:'Inter',sans-serif;--font-mono:'JetBrains Mono',monospace;
+  --text-xs:clamp(0.75rem,0.7rem+0.25vw,0.875rem);
+  --text-sm:clamp(0.875rem,0.8rem+0.35vw,1rem);
+  --text-base:clamp(1rem,0.95rem+0.25vw,1.125rem);
+  --text-lg:clamp(1.125rem,1rem+0.75vw,1.5rem);
+  --text-xl:clamp(1.5rem,1.2rem+1.25vw,2.25rem);
+  --text-2xl:clamp(2rem,1.2rem+2.5vw,3.5rem);
+  --space-1:0.25rem;--space-2:0.5rem;--space-3:0.75rem;--space-4:1rem;
+  --space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;--space-12:3rem;--space-16:4rem;
+  --transition-interactive:180ms cubic-bezier(0.16,1,0.3,1);
+}
+[data-theme="dark"]{
+  --color-bg:#0d0f11;--color-surface:#141618;--color-surface-2:#1a1c1f;
+  --color-surface-offset:#1e2124;--color-divider:#252729;--color-border:#2e3035;
+  --color-text:#e2e4e8;--color-text-muted:#8a8d94;--color-text-faint:#4a4d55;
+  --color-primary:#4f98a3;--color-primary-hover:#227f8b;--color-primary-highlight:#1d3035;
+  --color-success:#6daa45;--color-success-highlight:#1e2e16;
+  --color-gold:#e8af34;--color-gold-highlight:#2e2410;
+  --color-blue:#5591c7;--color-blue-highlight:#152030;
+  --color-orange:#fdab43;--color-orange-highlight:#2e1e08;
+  --color-error:#d163a7;--color-error-highlight:#2a1020;
+  --shadow-sm:0 1px 2px oklch(0 0 0/0.3);
+  --shadow-md:0 4px 12px oklch(0 0 0/0.4);
+  --shadow-lg:0 12px 32px oklch(0 0 0/0.5);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-font-smoothing:antialiased;scroll-behavior:smooth;scroll-padding-top:80px}
+body{min-height:100dvh;font-family:var(--font-body);font-size:var(--text-base);color:var(--color-text);background:var(--color-bg);line-height:1.65}
+a,button,[role="button"]{transition:color var(--transition-interactive),background var(--transition-interactive),border-color var(--transition-interactive),box-shadow var(--transition-interactive)}
+img,svg{display:block;max-width:100%}
+h1,h2,h3,h4{text-wrap:balance;line-height:1.2}
+p,li{text-wrap:pretty}
+code{font-family:var(--font-mono);font-size:0.9em;background:var(--color-surface-offset);padding:0.15em 0.45em;border-radius:var(--radius-sm);color:var(--color-primary)}
+pre{font-family:var(--font-mono);font-size:var(--text-sm);background:var(--color-surface-offset);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-6);overflow-x:auto;line-height:1.7}
+pre code{background:none;padding:0;color:inherit}
+table{border-collapse:collapse;width:100%}
+th,td{padding:var(--space-3) var(--space-4);text-align:left;border-bottom:1px solid var(--color-divider);font-size:var(--text-sm)}
+th{font-weight:600;color:var(--color-text-muted);text-transform:uppercase;font-size:var(--text-xs);letter-spacing:0.06em;background:var(--color-surface)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--color-surface)}
+
+/* Layout */
+.layout{display:grid;grid-template-columns:260px 1fr;min-height:100dvh}
+.sidebar{position:sticky;top:0;height:100dvh;overflow-y:auto;background:var(--color-surface);border-right:1px solid var(--color-border);padding:var(--space-6) 0}
+.main{max-width:860px;padding:var(--space-16) var(--space-10);margin:0 auto}
+
+/* Header */
+.doc-header{margin-bottom:var(--space-12);padding-bottom:var(--space-8);border-bottom:1px solid var(--color-divider)}
+.logo-area{display:flex;align-items:center;gap:var(--space-3);margin-bottom:var(--space-6)}
+.doc-title{font-size:var(--text-2xl);font-weight:700;line-height:1.1;letter-spacing:-0.03em}
+.doc-subtitle{color:var(--color-text-muted);font-size:var(--text-base);margin-top:var(--space-2)}
+.meta-row{display:flex;gap:var(--space-3);flex-wrap:wrap;margin-top:var(--space-6)}
+.badge{display:inline-flex;align-items:center;gap:var(--space-1);padding:var(--space-1) var(--space-3);border-radius:var(--radius-full);font-size:var(--text-xs);font-weight:600;letter-spacing:0.03em}
+.badge-primary{background:var(--color-primary-highlight);color:var(--color-primary)}
+.badge-gold{background:var(--color-gold-highlight);color:var(--color-gold)}
+.badge-blue{background:var(--color-blue-highlight);color:var(--color-blue)}
+.badge-success{background:var(--color-success-highlight);color:var(--color-success)}
+.badge-orange{background:var(--color-orange-highlight);color:var(--color-orange)}
+
+/* Sidebar nav */
+.sidebar-section{padding:var(--space-2) var(--space-6);font-size:var(--text-xs);font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--color-text-faint);margin-top:var(--space-4)}
+.sidebar-link{display:block;padding:var(--space-2) var(--space-6);font-size:var(--text-sm);color:var(--color-text-muted);text-decoration:none;border-left:2px solid transparent;transition:all var(--transition-interactive)}
+.sidebar-link:hover{color:var(--color-text);background:var(--color-surface-offset);border-left-color:var(--color-primary)}
+.sidebar-link.active{color:var(--color-primary);border-left-color:var(--color-primary);background:var(--color-primary-highlight)}
+.sidebar-logo{padding:0 var(--space-6) var(--space-6);border-bottom:1px solid var(--color-divider);margin-bottom:var(--space-4)}
+
+/* Content sections */
+.section{margin-bottom:var(--space-16);scroll-margin-top:var(--space-8)}
+.section-title{font-size:var(--text-xl);font-weight:700;margin-bottom:var(--space-6);display:flex;align-items:center;gap:var(--space-3)}
+.section-num{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;background:var(--color-primary);color:white;border-radius:var(--radius-md);font-size:var(--text-sm);font-weight:700;flex-shrink:0}
+.subsection{margin-bottom:var(--space-10)}
+.subsection-title{font-size:var(--text-lg);font-weight:600;margin-bottom:var(--space-4);color:var(--color-text)}
+p{margin-bottom:var(--space-4);color:var(--color-text);max-width:72ch}
+ul,ol{padding-left:var(--space-6);margin-bottom:var(--space-4)}
+li{margin-bottom:var(--space-2);font-size:var(--text-base);max-width:72ch}
+
+/* Cards */
+.card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:var(--space-6);margin-bottom:var(--space-4);box-shadow:var(--shadow-sm)}
+.card-title{font-weight:600;font-size:var(--text-base);margin-bottom:var(--space-2);display:flex;align-items:center;gap:var(--space-2)}
+.card-body{color:var(--color-text-muted);font-size:var(--text-sm)}
+
+/* Actor grid */
+.actors-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:var(--space-4);margin-bottom:var(--space-6)}
+.actor-card{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-xl);padding:var(--space-6);box-shadow:var(--shadow-sm)}
+.actor-card.highlighted{border-color:var(--color-primary);box-shadow:0 0 0 1px var(--color-primary), var(--color-shadow-md)}
+.actor-icon{width:40px;height:40px;border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;font-size:1.2rem;margin-bottom:var(--space-3)}
+.actor-name{font-weight:700;font-size:var(--text-base);margin-bottom:var(--space-1)}
+.actor-role{font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-3)}
+.actor-details{font-size:var(--text-xs);color:var(--color-text-faint)}
+
+/* Flow diagram */
+.flow{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap;padding:var(--space-6);background:var(--color-surface-offset);border-radius:var(--radius-xl);margin-bottom:var(--space-4);overflow-x:auto}
+.flow-step{display:flex;flex-direction:column;align-items:center;gap:var(--space-2);min-width:90px}
+.flow-box{background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:var(--space-2) var(--space-3);font-size:var(--text-xs);font-weight:600;text-align:center;white-space:nowrap}
+.flow-box.highlight{background:var(--color-primary-highlight);border-color:var(--color-primary);color:var(--color-primary)}
+.flow-label{font-size:var(--text-xs);color:var(--color-text-faint);text-align:center}
+.flow-arrow{font-size:1.2rem;color:var(--color-text-faint);flex-shrink:0}
+
+/* Callout */
+.callout{border-radius:var(--radius-xl);padding:var(--space-5) var(--space-6);margin-bottom:var(--space-6);display:flex;gap:var(--space-4);align-items:flex-start}
+.callout-info{background:var(--color-blue-highlight);border:1px solid color-mix(in oklch,var(--color-blue) 25%,transparent)}
+.callout-success{background:var(--color-success-highlight);border:1px solid color-mix(in oklch,var(--color-success) 25%,transparent)}
+.callout-warning{background:var(--color-gold-highlight);border:1px solid color-mix(in oklch,var(--color-gold) 25%,transparent)}
+.callout-primary{background:var(--color-primary-highlight);border:1px solid color-mix(in oklch,var(--color-primary) 25%,transparent)}
+.callout-icon{font-size:1.1rem;flex-shrink:0;margin-top:2px}
+.callout-content{flex:1}
+.callout-content strong{display:block;margin-bottom:var(--space-1);font-size:var(--text-sm)}
+.callout-content p{font-size:var(--text-sm);margin-bottom:0;color:var(--color-text-muted)}
+
+/* Theme toggle */
+.theme-toggle{position:fixed;top:var(--space-4);right:var(--space-4);background:var(--color-surface);border:1px solid var(--color-border);border-radius:var(--radius-full);padding:var(--space-2) var(--space-3);cursor:pointer;font-size:var(--text-sm);color:var(--color-text-muted);z-index:100;box-shadow:var(--shadow-sm)}
+.theme-toggle:hover{color:var(--color-text);border-color:var(--color-primary)}
+
+/* Table wrapper */
+.table-wrap{overflow-x:auto;border:1px solid var(--color-border);border-radius:var(--radius-xl);margin-bottom:var(--space-6);box-shadow:var(--shadow-sm)}
+.table-wrap table{margin:0}
+
+/* Stack list */
+.stack-list{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-4)}
+.stack-tag{background:var(--color-surface-offset);border:1px solid var(--color-border);padding:var(--space-1) var(--space-3);border-radius:var(--radius-full);font-size:var(--text-xs);font-family:var(--font-mono);color:var(--color-text-muted)}
+
+/* Divider */
+.divider{border:none;border-top:1px solid var(--color-divider);margin:var(--space-10) 0}
+
+@media(max-width:768px){
+  .layout{grid-template-columns:1fr}
+  .sidebar{display:none}
+  .main{padding:var(--space-8) var(--space-4)}
+}
+</style>
+</head>
+<body>
+<button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">🌙 Dark</button>
+
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar" aria-label="Document navigation">
+  <div class="sidebar-logo">
+    <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-label="EUDI Verifier Logo">
+      <rect width="32" height="32" rx="8" fill="#01696f"/>
+      <rect x="8" y="8" width="7" height="7" rx="2" fill="white" opacity="0.9"/>
+      <rect x="17" y="8" width="7" height="7" rx="2" fill="white" opacity="0.5"/>
+      <rect x="8" y="17" width="7" height="7" rx="2" fill="white" opacity="0.5"/>
+      <rect x="17" y="17" width="7" height="7" rx="2" fill="white" opacity="0.9"/>
+    </svg>
+  </div>
+  <div class="sidebar-section">Contexte</div>
+  <a href="#regulation" class="sidebar-link">01 — Réglementation EU</a>
+  <a href="#actors" class="sidebar-link">02 — Les acteurs</a>
+  <div class="sidebar-section">Marché</div>
+  <a href="#market" class="sidebar-link">03 — Besoin marché</a>
+  <a href="#existing" class="sidebar-link">04 — L'existant</a>
+  <div class="sidebar-section">Notre approche</div>
+  <a href="#approach" class="sidebar-link">05 — Notre solution</a>
+  <a href="#architecture" class="sidebar-link">06 — Architecture</a>
+  <a href="#stack" class="sidebar-link">07 — Stack technique</a>
+  <a href="#roadmap" class="sidebar-link">08 — Roadmap</a>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- HEADER -->
+  <header class="doc-header">
+    <div class="logo-area">
+      <svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-label="EUDI Verifier">
+        <rect width="44" height="44" rx="12" fill="#01696f"/>
+        <rect x="10" y="10" width="10" height="10" rx="3" fill="white" opacity="0.9"/>
+        <rect x="24" y="10" width="10" height="10" rx="3" fill="white" opacity="0.5"/>
+        <rect x="10" y="24" width="10" height="10" rx="3" fill="white" opacity="0.5"/>
+        <rect x="24" y="24" width="10" height="10" rx="3" fill="white" opacity="0.9"/>
+      </svg>
+      <div>
+        <div style="font-size:var(--text-xs);color:var(--color-text-faint);text-transform:uppercase;letter-spacing:0.08em">Context Brief · Claude Code</div>
+        <div style="font-size:var(--text-lg);font-weight:700">EUDI Wallet Verifier</div>
+      </div>
+    </div>
+    <h1 class="doc-title">Brief technique complet<br>pour le Verifier EUDI Wallet</h1>
+    <p class="doc-subtitle">Règlement eIDAS 2.0 · Architecture ARF · Rôle Relying Party · Approche de développement</p>
+    <div class="meta-row">
+      <span class="badge badge-primary">eIDAS 2.0</span>
+      <span class="badge badge-blue">OpenID4VP</span>
+      <span class="badge badge-gold">Kotlin / Spring Boot</span>
+      <span class="badge badge-success">ARF Compliant</span>
+      <span class="badge badge-orange">Avril 2026</span>
+    </div>
+  </header>
+
+  <!-- 01 REGULATION -->
+  <section class="section" id="regulation">
+    <h2 class="section-title"><span class="section-num">01</span>La réglementation européenne</h2>
+
+    <div class="subsection">
+      <h3 class="subsection-title">eIDAS 2.0 — Le cadre légal</h3>
+      <p>Le règlement <strong>eIDAS 2.0</strong> (EU 2024/1183, publié en avril 2024) amende le règlement eIDAS de 2014 et crée un nouveau cadre pour l'identité numérique européenne. Il introduit le concept de <strong>European Digital Identity Wallet (EUDIW)</strong> — un portefeuille numérique que chaque État membre doit mettre à disposition de ses citoyens.</p>
+      <p>La deadline réglementaire est fixée à <strong>2026-2027</strong> pour l'implémentation obligatoire par les États membres. Les grandes entreprises (banques, transports, télécoms, e-commerce >50M users) devront obligatoirement accepter le wallet.</p>
+    </div>
+
+    <div class="callout callout-primary">
+      <span class="callout-icon">📋</span>
+      <div class="callout-content">
+        <strong>Architecture and Reference Framework (ARF)</strong>
+        <p>L'ARF est le document technique de référence qui définit tous les standards, protocoles et formats que doivent respecter les wallets, issuers et verifiers pour être conformes eIDAS 2.0. Actuellement version 1.x — mis à jour régulièrement par la Commission Européenne via GitHub.</p>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Les trois piliers techniques du règlement</h3>
+      <ul>
+        <li><strong>Person Identification Data (PID)</strong> — Identité de base émise par l'État (nom, date de naissance, nationalité, etc.)</li>
+        <li><strong>Electronic Attestation of Attributes (EAA)</strong> — Attestations qualifiées ou non (permis de conduire, diplômes, IBAN, prescriptions médicales)</li>
+        <li><strong>Trust Services</strong> — Signatures électroniques, sceaux, certificats, horodatage (hérités d'eIDAS 1.0, étendus)</li>
+      </ul>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Élément</th><th>Standard / Spec</th><th>Rôle</th></tr></thead>
+        <tbody>
+          <tr><td><code>OpenID4VP</code></td><td>OpenID Foundation</td><td>Protocole de présentation des preuves (Verifiable Presentations)</td></tr>
+          <tr><td><code>OpenID4VCI</code></td><td>OpenID Foundation</td><td>Protocole d'émission des credentials</td></tr>
+          <tr><td><code>SD-JWT VC</code></td><td>IETF Draft</td><td>Format de credential avec divulgation sélective</td></tr>
+          <tr><td><code>ISO 18013-5</code></td><td>ISO/IEC</td><td>Format mDoc pour permis de conduire mobile (mdl)</td></tr>
+          <tr><td><code>DIF Presentation Exchange</code></td><td>Decentralized Identity Foundation</td><td>Description des attributs requis par le verifier</td></tr>
+          <tr><td><code>DCQL</code></td><td>OpenID / ARF</td><td>Digital Credentials Query Language — requêtes d'attributs</td></tr>
+          <tr><td><code>Trusted Lists</code></td><td>ETSI TS 119 612</td><td>Listes officielles des wallets, issuers et verifiers certifiés</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 02 ACTORS -->
+  <section class="section" id="actors">
+    <h2 class="section-title"><span class="section-num">02</span>Les acteurs de l'écosystème</h2>
+
+    <p>L'écosystème EUDI Wallet repose sur <strong>4 acteurs principaux</strong> qui interagissent via des protocoles standardisés. Chaque acteur a des responsabilités techniques et réglementaires précises.</p>
+
+    <!-- Flow -->
+    <div class="flow">
+      <div class="flow-step">
+        <div class="flow-box">PID Provider</div>
+        <div class="flow-label">État membre</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-box">Wallet Provider</div>
+        <div class="flow-label">App citizen</div>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <div class="flow-box">Issuer (EAA)</div>
+        <div class="flow-label">Attributs tiers</div>
+      </div>
+      <div class="flow-arrow">⟷</div>
+      <div class="flow-step">
+        <div class="flow-box highlight">Verifier / RP</div>
+        <div class="flow-label">← Notre cible</div>
+      </div>
+    </div>
+
+    <div class="actors-grid">
+      <div class="actor-card">
+        <div class="actor-icon" style="background:var(--color-blue-highlight)">🏛️</div>
+        <div class="actor-name">Wallet Provider</div>
+        <div class="actor-role">Fournit l'application wallet aux citoyens, sous mandat d'un État membre</div>
+        <div class="actor-details">Exemples : France Identité (FR), Moya (CZ), apps iOS/Android nationales • Requis : certification LoA High, ARF complet, libs open-source • Barrière : haute, réservé aux États/mandatés</div>
+      </div>
+      <div class="actor-card">
+        <div class="actor-icon" style="background:var(--color-blue-highlight)">🪪</div>
+        <div class="actor-name">PID Provider</div>
+        <div class="actor-role">Émet l'identité de base (Person Identification Data) dans le wallet</div>
+        <div class="actor-details">Uniquement les administrations publiques • Format PID standardisé (Règlement 2024/2977) • Gère validité, révocation, identité proofing LoA High</div>
+      </div>
+      <div class="actor-card">
+        <div class="actor-icon" style="background:var(--color-gold-highlight)">📄</div>
+        <div class="actor-name">Issuer (EAA Provider)</div>
+        <div class="actor-role">Émet des attestations d'attributs (diplômes, permis, IBAN, prescriptions...)</div>
+        <div class="actor-details">QTSP (Qualified) ou non-qualified TSP • Format SD-JWT VC ou mDoc • S'enregistre dans les Trusted Lists nationales • Inclut banques, universités, autorités</div>
+      </div>
+      <div class="actor-card highlighted">
+        <div class="actor-icon" style="background:var(--color-primary-highlight)">✅</div>
+        <div class="actor-name" style="color:var(--color-primary)">Verifier / Relying Party ← Nous</div>
+        <div class="actor-role">Demande et vérifie les preuves wallet pour offrir un service</div>
+        <div class="actor-details">Entreprises, startups, administrations • Protocoles : OpenID4VP (remote) ou ISO 18013-5 (proximity) • Faible barrière d'entrée • Pas de certification lourde en phase pilote</div>
+      </div>
+    </div>
+
+    <div class="callout callout-success">
+      <span class="callout-icon">✅</span>
+      <div class="callout-content">
+        <strong>Pourquoi le rôle Verifier est le bon point d'entrée</strong>
+        <p>Aucune nécessité d'être mandaté par un État. On implémente les interfaces ARF côté consommateur, pas producteur. La complexité de certification est côté Wallet Provider et Issuer — pas côté Verifier. Idéal pour un SaaS B2B ou une API d'identité vérifiée.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 03 MARKET -->
+  <section class="section" id="market">
+    <h2 class="section-title"><span class="section-num">03</span>Le besoin marché</h2>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Le problème actuel (côté entreprises)</h3>
+      <p>Aujourd'hui, chaque entreprise qui veut vérifier l'identité d'un client doit soit intégrer des solutions KYC tierces (Onfido, Jumio, Veriff — coût : 2 à 15€/vérification), soit implémenter FranceConnect (France uniquement, complexe), soit gérer manuellement des documents papier.</p>
+      <ul>
+        <li>Fragmentation : chaque pays EU a son propre système, pas d'interop transfrontalière</li>
+        <li>Coût élevé des vérifications KYC (anti-blanchiment, onboarding, âge, adresse)</li>
+        <li>Expérience utilisateur dégradée (uploads, selfies, délais 24-48h)</li>
+        <li>Risque réglementaire : RGPD, stockage de données sensibles</li>
+        <li>Absence de standard : chaque provider KYC a son propre format</li>
+      </ul>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Ce que le wallet change</h3>
+      <p>Le wallet EUDI permet une vérification <strong>instantanée, décentralisée, privacy-by-design</strong> : l'utilisateur présente ses attributs sans que l'entreprise stocke des copies de documents. Le verifier reçoit juste "Âge ≥ 18 : OUI" ou "Nom vérifié : Jean Dupont".</p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Opportunités de marché concrètes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Secteur</th><th>Use case</th><th>Attribut vérifié</th><th>Marché potentiel</th></tr></thead>
+          <tbody>
+            <tr><td>Banque / Fintech</td><td>Onboarding KYC/AML</td><td>PID + IBAN issuer</td><td>Très grand</td></tr>
+            <tr><td>Location voiture</td><td>Vérification permis mobile (mdl)</td><td>mDL (ISO 18013-5)</td><td>Grand (EU Pilots actifs)</td></tr>
+            <tr><td>E-commerce</td><td>Preuve d'âge (alcool, tabac)</td><td>Age over 18</td><td>Grand</td></tr>
+            <tr><td>Santé</td><td>Vérification carte pro (médecins)</td><td>EAA profession</td><td>Moyen</td></tr>
+            <tr><td>Immobilier</td><td>Vérification identité locataire</td><td>PID + adresse</td><td>Moyen</td></tr>
+            <tr><td>Travel / Aéroports</td><td>Boarding sans document papier</td><td>PID + passeport</td><td>Très grand (pilotes)</td></tr>
+            <tr><td>SaaS B2B</td><td>API Verifier white-label</td><td>Tous attributs</td><td>Notre cible initiale</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 04 EXISTING -->
+  <section class="section" id="existing">
+    <h2 class="section-title"><span class="section-num">04</span>L'existant — Ce que propose la Commission</h2>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Le repo officiel : eudi-srv-verifier-endpoint</h3>
+      <p>La Commission Européenne fournit une <strong>reference implementation open-source</strong> d'un Verifier Endpoint complet via le GitHub officiel <code>eu-digital-identity-wallet</code>. C'est un service backend REST (Kotlin + Spring Boot) production-ready qu'on peut forker, customiser et déployer.</p>
+      <div class="card">
+        <div class="card-title">🔗 <code>eu-digital-identity-wallet/eudi-srv-verifier-endpoint</code></div>
+        <div class="card-body">Verifier Endpoint officiel — OpenID4VP, SD-JWT, mDoc, gestion sessions, Docker-ready</div>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Ce que ce service fait concrètement</h3>
+      <p>Il expose <strong>deux APIs</strong> : une <strong>Verifier API</strong> (pour la Relying Party qui demande une vérification) et une <strong>Wallet API</strong> (pour que le wallet puisse soumettre sa preuve). Le tout conforme OpenID4VP 1.0.</p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Flux technique détaillé</h3>
+      <div class="flow" style="flex-direction:column;align-items:flex-start;gap:var(--space-3)">
+        <div style="display:flex;align-items:center;gap:var(--space-3)">
+          <div class="flow-box" style="min-width:160px">1. Relying Party</div>
+          <div class="flow-arrow">→</div>
+          <div style="font-size:var(--text-sm);color:var(--color-text-muted)"><code>POST /ui/presentations</code> avec les attributs requis (DCQL / Presentation Definition)</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)">
+          <div class="flow-box" style="min-width:160px">2. Verifier Endpoint</div>
+          <div class="flow-arrow">→</div>
+          <div style="font-size:var(--text-sm);color:var(--color-text-muted)">Génère un <code>request_uri</code> et un QR code · Crée session interne avec nonce</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)">
+          <div class="flow-box" style="min-width:160px">3. Wallet User</div>
+          <div class="flow-arrow">→</div>
+          <div style="font-size:var(--text-sm);color:var(--color-text-muted)">Scanne QR / clique lien · Wallet récupère <code>request_object</code> signé · Présente <code>vp_token</code></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)">
+          <div class="flow-box" style="min-width:160px">4. Verifier Endpoint</div>
+          <div class="flow-arrow">→</div>
+          <div style="font-size:var(--text-sm);color:var(--color-text-muted)">Valide signature, nonce, statut validité credential · Stocke résultat · Retourne <code>response_code</code></div>
+        </div>
+        <div style="display:flex;align-items:center;gap:var(--space-3)">
+          <div class="flow-box highlight" style="min-width:160px">5. Relying Party</div>
+          <div class="flow-arrow">→</div>
+          <div style="font-size:var(--text-sm);color:var(--color-text-muted)"><code>GET /ui/presentations/{id}</code> → Reçoit attributs vérifiés · Applique logique métier</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Stack du repo officiel</h3>
+      <div class="stack-list">
+        <span class="stack-tag">Kotlin 1.9+</span>
+        <span class="stack-tag">Spring Boot 3.x</span>
+        <span class="stack-tag">Gradle</span>
+        <span class="stack-tag">OpenID4VP 1.0</span>
+        <span class="stack-tag">SD-JWT VC</span>
+        <span class="stack-tag">ISO 18013-5 mDoc</span>
+        <span class="stack-tag">DCQL</span>
+        <span class="stack-tag">Docker / OCI</span>
+        <span class="stack-tag">JWK / JWS signing</span>
+        <span class="stack-tag">Trusted Issuers</span>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Autres repos complémentaires de la Commission</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Repo</th><th>Usage</th></tr></thead>
+          <tbody>
+            <tr><td><code>eudi-srv-web-verifier-endpoint-23220-4-kt</code></td><td>Verifier Web UI (frontend demo conforme ISO 23220-4)</td></tr>
+            <tr><td><code>eudi-app-android-wallet-ui</code></td><td>App wallet Android de référence (RI)</td></tr>
+            <tr><td><code>eudi-app-ios-wallet-ui</code></td><td>App wallet iOS de référence (RI)</td></tr>
+            <tr><td><code>eudi-srv-pid-issuer</code></td><td>Issuer de PID de référence pour tests</td></tr>
+            <tr><td><code>eudi-doc-architecture-and-reference-framework</code></td><td>L'ARF lui-même, versionné sur GitHub</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 05 APPROACH -->
+  <section class="section" id="approach">
+    <h2 class="section-title"><span class="section-num">05</span>Notre approche — La solution Verifier</h2>
+
+    <div class="callout callout-primary">
+      <span class="callout-icon">🎯</span>
+      <div class="callout-content">
+        <strong>Vision produit</strong>
+        <p>Construire un service Verifier EUDI Wallet clé en main, exposé comme API SaaS, permettant à n'importe quelle entreprise européenne de vérifier l'identité de ses utilisateurs via leur wallet EUDI sans complexité technique ni lourde certification.</p>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Notre position dans l'écosystème</h3>
+      <p>Nous sommes une <strong>Relying Party / Verifier</strong> : nous ne gérons ni wallets, ni émission d'identité. Notre valeur est d'<strong>abstraire toute la complexité ARF</strong> pour que nos clients (entreprises, startups, services publics) puissent intégrer la vérification EUDI en quelques lignes d'API.</p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Ce qu'on construit vs ce qu'on forke</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Couche</th><th>Source</th><th>Ce qu'on fait</th></tr></thead>
+          <tbody>
+            <tr><td>Verifier Endpoint Core</td><td>Fork du repo officiel CE</td><td>On forke <code>eudi-srv-verifier-endpoint</code>, on le maintient à jour avec upstream</td></tr>
+            <tr><td>Business Logic Layer</td><td>Custom — on développe</td><td>Multi-tenant, gestion clients, règles de présentation métier</td></tr>
+            <tr><td>API Gateway / REST</td><td>Custom — on développe</td><td>API publique REST pour nos clients (auth, quotas, webhooks)</td></tr>
+            <tr><td>Dashboard Admin</td><td>Custom — on développe</td><td>UI pour configurer requêtes d'attributs, voir les résultats, gérer tenants</td></tr>
+            <tr><td>Infra / Deploy</td><td>Custom — on configure</td><td>Docker Compose / K8s, reverse proxy, TLS, monitoring</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Proposition de valeur différenciante</h3>
+      <ul>
+        <li><strong>API simple</strong> : un POST, un webhook — zéro connaissance d'OpenID4VP nécessaire pour le client</li>
+        <li><strong>Multi-tenant</strong> : un déploiement, N clients avec leur config d'attributs</li>
+        <li><strong>Privacy by design</strong> : on ne stocke jamais les attributs — juste le résultat de vérification (OUI/NON)</li>
+        <li><strong>Cross-border ready</strong> : tous les wallets EU certifiés sont acceptés (pas juste FranceConnect)</li>
+        <li><strong>Conforme ARF</strong> : mise à jour continue avec les specs Commission</li>
+      </ul>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 06 ARCHITECTURE -->
+  <section class="section" id="architecture">
+    <h2 class="section-title"><span class="section-num">06</span>Architecture cible</h2>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Vue d'ensemble des composants</h3>
+      <pre><code>┌─────────────────────────────────────────────────────────────────┐
+│                         NOTRE PLATEFORME                        │
+│                                                                 │
+│  ┌──────────────┐    ┌──────────────────────────────────────┐  │
+│  │  API Gateway │    │       Verifier Core Service          │  │
+│  │  (REST/Auth) │───▶│  (fork eudi-srv-verifier-endpoint)  │  │
+│  │  Multi-tenant│    │  OpenID4VP · SD-JWT · mDoc · DCQL   │  │
+│  └──────────────┘    └──────────────────────────────────────┘  │
+│         │                           │                           │
+│         ▼                           ▼                           │
+│  ┌──────────────┐    ┌──────────────────────────────────────┐  │
+│  │  Business    │    │        Session Store / DB             │  │
+│  │  Logic Layer │    │  (présentation sessions, résultats)  │  │
+│  │  (règles,    │    └──────────────────────────────────────┘  │
+│  │   tenants)   │                                               │
+│  └──────────────┘                                               │
+│         │                                                       │
+│         ▼                                                       │
+│  ┌──────────────┐    ┌──────────────────────────────────────┐  │
+│  │   Webhooks   │    │       Admin Dashboard (UI)            │  │
+│  │   (notify    │    │  Config requêtes · Analytics · Logs  │  │
+│  │    clients)  │    └──────────────────────────────────────┘  │
+│  └──────────────┘                                               │
+└─────────────────────────────────────────────────────────────────┘
+         ▲                           ▲
+         │                           │
+┌────────┴──────┐          ┌────────┴──────────┐
+│ Client Apps   │          │  EUDI Wallets      │
+│ (nos clients  │          │  (EU citizens)     │
+│  B2B via API) │          │  iOS · Android     │
+└───────────────┘          └────────────────────┘</code></pre>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Flux d'intégration client (API publique)</h3>
+      <pre><code>// 1. Le client crée une demande de vérification
+POST /api/v1/verifications
+{
+  "tenant_id": "client-xyz",
+  "requested_attributes": ["given_name", "family_name", "age_over_18"],
+  "redirect_uri": "https://client.com/callback",
+  "webhook_url": "https://client.com/webhook"
+}
+
+// 2. Notre API retourne un QR / lien deep link
+{
+  "verification_id": "vrf_abc123",
+  "qr_code_url": "https://verifier.notre-saas.eu/qr/vrf_abc123",
+  "openid4vp_uri": "openid4vp://...",
+  "expires_at": "2026-04-02T22:30:00Z"
+}
+
+// 3. Après présentation wallet, webhook déclenché
+POST https://client.com/webhook
+{
+  "verification_id": "vrf_abc123",
+  "status": "verified",
+  "result": {
+    "given_name": "Jean",
+    "family_name": "Dupont",
+    "age_over_18": true
+  }
+}</code></pre>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 07 STACK -->
+  <section class="section" id="stack">
+    <h2 class="section-title"><span class="section-num">07</span>Stack technique recommandée</h2>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Backend — Verifier Core (fork officiel)</h3>
+      <div class="stack-list">
+        <span class="stack-tag">Kotlin</span>
+        <span class="stack-tag">Spring Boot 3.x</span>
+        <span class="stack-tag">Gradle</span>
+        <span class="stack-tag">Spring Security</span>
+        <span class="stack-tag">Coroutines</span>
+        <span class="stack-tag">Nimbus JOSE+JWT</span>
+      </div>
+      <p>Le repo officiel est en Kotlin / Spring Boot — compatible avec un profil Java/Spring. On peut faire une surcouche en Java pur si besoin, ou rester en Kotlin (interopérable avec Java).</p>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Backend — API Gateway & Business Logic</h3>
+      <div class="stack-list">
+        <span class="stack-tag">Java 21 / Spring Boot 3</span>
+        <span class="stack-tag">Spring Web MVC</span>
+        <span class="stack-tag">PostgreSQL</span>
+        <span class="stack-tag">Redis (sessions)</span>
+        <span class="stack-tag">JWT Auth</span>
+        <span class="stack-tag">Webhook dispatcher</span>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Infrastructure & Deploy</h3>
+      <div class="stack-list">
+        <span class="stack-tag">Docker Compose (dev)</span>
+        <span class="stack-tag">Kubernetes (prod)</span>
+        <span class="stack-tag">Nginx / Traefik</span>
+        <span class="stack-tag">TLS (Let's Encrypt)</span>
+        <span class="stack-tag">GitHub Actions CI/CD</span>
+        <span class="stack-tag">Prometheus + Grafana</span>
+      </div>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Variables d'environnement clés du repo officiel</h3>
+      <pre><code>VERIFIER_PUBLICURL=https://verifier.notre-saas.eu
+VERIFIER_JAR_SIGNING_KEY_KEYSTORE=classpath:verifier.jks
+VERIFIER_JAR_SIGNING_KEY_KEYSTORE_TYPE=JKS
+VERIFIER_JAR_SIGNING_KEY_ALIAS=verifier
+VERIFIER_JAR_SIGNING_KEY_PASSWORD=changeit
+# Profil Spring : dev = self-signed, prod = real certs
+SPRING_PROFILES_ACTIVE=prod</code></pre>
+    </div>
+
+    <div class="callout callout-warning">
+      <span class="callout-icon">⚠️</span>
+      <div class="callout-content">
+        <strong>Point d'attention : Signing Keys</strong>
+        <p>Le Verifier doit signer ses Request Objects (JAR) avec un certificat. En phase pilote/test, un self-signed suffit. Pour la production, il faudra un certificat issu d'une CA reconnue par les Trusted Lists européennes. Prévoir ce point dans la roadmap.</p>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- 08 ROADMAP -->
+  <section class="section" id="roadmap">
+    <h2 class="section-title"><span class="section-num">08</span>Roadmap de développement</h2>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Phase 1 — MVP (S1-S4)</h3>
+      <ul>
+        <li>Forker et déployer localement <code>eudi-srv-verifier-endpoint</code></li>
+        <li>Tester le flux complet avec la Reference Implementation wallet (Android/iOS) officielle</li>
+        <li>Tester avec l'issuer de demo <code>issuer.eudiw.dev</code></li>
+        <li>Développer la surcouche API REST simple (1 tenant, attributs fixes)</li>
+        <li>Déployer sur VPS avec Docker Compose + TLS</li>
+      </ul>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Phase 2 — SaaS Core (S5-S10)</h3>
+      <ul>
+        <li>Multi-tenant : isolation des sessions et configs par client</li>
+        <li>Webhooks et callbacks sécurisés</li>
+        <li>Dashboard admin minimal (config attributs, logs)</li>
+        <li>Authentification API Keys pour clients</li>
+        <li>Support SD-JWT + mDoc (permis de conduire)</li>
+        <li>Tests de conformité via EUDI Conformance Test Suite</li>
+      </ul>
+    </div>
+
+    <div class="subsection">
+      <h3 class="subsection-title">Phase 3 — Production & Scale</h3>
+      <ul>
+        <li>Inscription dans les Trusted Lists nationales (ANSSI France)</li>
+        <li>Certificats de signing reconnus EU</li>
+        <li>Support Proximity (ISO 18013-5 BLE/NFC) pour use cases face-to-face</li>
+        <li>Intégration Large Scale Pilots (EU)</li>
+        <li>SLA, monitoring, alerting, rate limiting</li>
+      </ul>
+    </div>
+
+    <div class="callout callout-info">
+      <span class="callout-icon">🔗</span>
+      <div class="callout-content">
+        <strong>Ressources clés à consulter</strong>
+        <p>
+          Repo officiel : <code>github.com/eu-digital-identity-wallet/eudi-srv-verifier-endpoint</code> ·
+          Docs techniques : <code>docs.eudi.dev</code> ·
+          ARF latest : <code>eu-digital-identity-wallet.github.io/eudi-doc-architecture-and-reference-framework</code> ·
+          Issuer demo : <code>issuer.eudiw.dev</code>
+        </p>
+      </div>
+    </div>
+
+  </section>
+
+</main>
+</div>
+
+<script>
+(function(){
+  const t=document.querySelector('[data-theme-toggle]');
+  const r=document.documentElement;
+  let d='dark';
+  r.setAttribute('data-theme',d);
+  t&&(t.textContent=d==='dark'?'☀️ Light':'🌙 Dark');
+  t&&t.addEventListener('click',()=>{
+    d=d==='dark'?'light':'dark';
+    r.setAttribute('data-theme',d);
+    t.textContent=d==='dark'?'☀️ Light':'🌙 Dark';
+  });
+
+  // Active sidebar link on scroll
+  const sections=document.querySelectorAll('.section');
+  const links=document.querySelectorAll('.sidebar-link');
+  const obs=new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        links.forEach(l=>{
+          l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id);
+        });
+      }
+    });
+  },{rootMargin:'-20% 0px -70% 0px'});
+  sections.forEach(s=>obs.observe(s));
+})();
+</script>
+</body>
+</html>
