@@ -238,6 +238,85 @@ Responsibilities:
 
 ---
 
+## Monetization Strategy
+
+### Positioning vs. Existing KYC Providers
+
+| Provider | Price/verification | Tech | Limitation |
+|---|---|---|---|
+| Onfido | €3–15 | Document capture + liveness | No wallet support, stores biometrics |
+| Jumio | €2–10 | Document + face match | No eIDAS 2.0, RGPD risk |
+| Stripe Identity | ~€1.50 | Document OCR | Not ARF-compliant |
+| FranceConnect | Free | French SSO | France only, no API simplicity, no wallet |
+| **Us** | **€0.20–0.80** | **EUDI Wallet / OpenID4VP** | **None — this is the next generation** |
+
+We are cheaper, faster, privacy-by-design, and the only eIDAS 2.0-native option.
+
+---
+
+### Pricing Model — Platform Fee + Consumption
+
+A fixed monthly platform fee (covers compliance docs, support, SLA) plus a per-verification consumption charge. Volume discounts at scale.
+
+| Tier | Target | Platform fee | Per verification | Included verifications | Hosting |
+|---|---|---|---|---|---|
+| **Starter** | Fintechs, startups | €299/mo | €0.80 | 500/mo | Standard (AWS Paris) |
+| **Growth** | Mid-size banks, insurance | €1,499/mo | €0.40 | 5,000/mo | Standard |
+| **Scale** | Large banks, telecoms | €4,999/mo | €0.20 | 25,000/mo | Standard |
+| **Sovereign** | Govt agencies, CAC40 banks | Custom | Custom | Custom | SecNumCloud |
+
+Overages billed at the tier's per-verification rate. Annual commitment = 15% discount.
+
+### Additional Revenue Streams
+
+| Stream | What | Target | Pricing |
+|---|---|---|---|
+| **Compliance package** | DORA evidence pack, LCB-FT audit trail export, pentest report access | Banks under ACPR/DORA scrutiny | +€500/mo add-on |
+| **SLA upgrade** | 99.99% SLA + 15-min RTO (standard is 99.95%) | Any tier | +€800/mo |
+| **White-label / OEM** | License our solution to SIs (Capgemini, Sopra, Atos) who resell to banks | System integrators | Revenue share 25% of their contract |
+| **Professional services** | Integration support, custom attribute mapping, onboarding | Enterprise clients | €1,500/day |
+| **Sovereign tier premium** | SecNumCloud hosting + escrow + full compliance | Govt + regulated banks | Minimum €5k/mo + consumption |
+
+### Unit Economics
+
+| Metric | Value |
+|---|---|
+| Infrastructure cost/verification | ~€0.02–0.05 (JVM + Redis + DB) |
+| Compliance amortized (fixed) | ~€15k/mo spread over client base |
+| Target gross margin | 75–80% |
+| Break-even clients (Starter avg) | ~50 clients |
+| LTV/CAC target | > 5x |
+
+### ARR Targets by Phase
+
+| Phase | Timeline | Clients | ARR |
+|---|---|---|---|
+| Phase 1 — MVP | 0–6 months | 0 paying, 2–3 beta | €0 (product-market fit) |
+| Phase 2 — SaaS Core | 6–18 months | 5–10 clients | €500k |
+| Phase 3 — Production | 18–36 months | 20–50 clients | €2–5M |
+| Scale | 36+ months | 100+ clients | €10M+ |
+
+### Go-to-Market — How We Reach Banks
+
+| Channel | Why | First target |
+|---|---|---|
+| **Direct — fintech-first** | Faster sales cycle, lower procurement friction, proof of concept | Lydia, Qonto, Alma, Pennylane |
+| **SI partnerships** | Capgemini / Sopra / Atos have existing bank relationships and procurement frameworks | One SI partner in Phase 2 |
+| **ANSSI / FranceConnect ecosystem** | Visibility with government actors evaluating eIDAS 2.0 solutions | Appear in ANSSI's eIDAS 2.0 working groups |
+| **European pilots** | EU Large Scale Pilots (LSPs) give certified verifiers early access and credibility | Apply to POTENTIAL pilot in Phase 3 |
+| **Direct — bank innovation labs** | BNP Paribas, Société Générale, Crédit Agricole all run innovation labs with faster procurement | Warm intro via fintech networks |
+
+### The Moat
+
+Four layers that compound over time:
+
+1. **Compliance stack** — ISO 27001, SOC 2, PASSI, DORA, SecNumCloud. Takes 18–24 months to build. Competitors can copy the code, not the certifications.
+2. **Trusted Lists registration** — Once we're on ANSSI's list, we're the recognized Verifier. New entrants start at zero.
+3. **ARF compliance-as-a-service** — We absorb every ARF update so clients don't have to. Switching cost grows with every update.
+4. **Java 21 / Maven stack** — Native to French bank engineering teams. No Kotlin friction, no Gradle learning curve, direct auditability.
+
+---
+
 ## Competitive Differentiation — Why Not Open Source?
 
 The EU Commission's `eudi-srv-verifier-endpoint` is free. Here is what a bank actually gets if they take it vs. what they get with us:
