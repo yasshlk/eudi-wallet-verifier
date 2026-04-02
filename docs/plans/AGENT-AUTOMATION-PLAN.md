@@ -238,6 +238,109 @@ Responsibilities:
 
 ---
 
+## Competitive Differentiation — Why Not Open Source?
+
+The EU Commission's `eudi-srv-verifier-endpoint` is free. Here is what a bank actually gets if they take it vs. what they get with us:
+
+| What open source gives | What bank still must build |
+|---|---|
+| OpenID4VP core (Kotlin/Gradle) | Multi-tenant isolation |
+| Basic REST endpoints | API keys + authentication |
+| Docker image | Webhooks + retry + HMAC signing |
+| Unit tests | Admin dashboard |
+| ARF compliance at current version | ARF update maintenance forever |
+| — | TLS + K8s + CI/CD |
+| — | Monitoring + alerting + SLOs |
+| — | Security audits (PASSI) |
+| — | French regulatory compliance stack |
+| — | Support + SLA |
+
+**Real cost of the open-source path:** 6-12 months engineering, €300-500k minimum, plus €100k/year maintenance.
+**Our SaaS:** POST /verifications, webhook, done. Time to first verification: < 1 day.
+
+Additionally: our stack is **Java 21 + Maven**. Every French bank's Java team can read and audit our integration. The Kotlin fork is a foreign stack for most of them.
+
+---
+
+## SaaS Requirements — Banks & French Government
+
+### Data Sovereignty & Hosting
+
+| Requirement | Why | Implementation |
+|---|---|---|
+| Data hosted in France | French banks + govt cannot send PII outside French territory | AWS `eu-west-3` (Paris) for Standard tier |
+| SecNumCloud | ANSSI qualification required for government and regulated banks | OVHcloud Hosted Private Cloud (SecNumCloud-qualified) for Sovereign tier |
+| No US Cloud Act exposure | AWS/Azure/GCP subject to US law — blocker for sovereign clients | OVHcloud or Scaleway (French companies) for Sovereign tier |
+| EU GDPR Article 44 | No personal data transfer outside EU | Covered by France-hosted infra |
+
+**Two deployment tiers:**
+- **Standard** — AWS Paris (`eu-west-3`). For commercial banks.
+- **Sovereign** — OVHcloud SecNumCloud. For government agencies + highly regulated banks.
+
+### Financial Sector Regulations
+
+| Regulation | Scope | What we must deliver |
+|---|---|---|
+| **DORA** (Jan 2025) | All EU financial entities | ICT risk management evidence, incident reporting < 4h, resilience testing results, contractual guarantees. Banks must audit us. |
+| **LCB-FT** (French AML) | French banks — KYC for account opening, €15k+ transactions | Legally admissible KYC record: immutable audit trail + timestamp + issuer validation, exportable per ACPR request |
+| **ACPR** | French banking regulator | Immutable verification log per request, exportable on demand |
+| **NIS2** | Financial services (essential entities) | Security incident reporting < 24h. Defined incident response process. |
+| **PSD2 / SCA** | Payment services | Our verification serves as the identity step in SCA flows |
+
+### Security Certifications
+
+| Certification | What | Timeline |
+|---|---|---|
+| **ISO 27001** | Information security management | Required before first bank client |
+| **SOC 2 Type II** | Security, availability, confidentiality (12-month observation) | End of Year 1 |
+| **PASSI Pentest** | ANSSI-qualified annual penetration test | Annual, from Phase 2 |
+| **Trusted Lists (ANSSI)** | Registration as recognized Verifier in French Trusted List | Phase 3 |
+
+### Environmental / Eco-friendly
+
+| Requirement | Regulation / Driver | What we do |
+|---|---|---|
+| Carbon footprint reporting | CSRD (EU), Loi Grenelle II (FR) | Publish PUE, kWh/verification, Scope 1/2/3 emissions |
+| Green IT label | INR (Institut du Numérique Responsable) | Apply for Numérique Responsable certification |
+| Eco-designed API | Public sector procurement criteria | Minimize payload, no over-polling, efficient query patterns |
+| Renewable energy infra | Bank CSR supplier requirements | OVHcloud + Scaleway both commit to renewable energy — documented in supply chain report |
+| ISO 14001 | Environmental management | Phase 3 certification goal |
+
+**Published metric:** `X gCO₂eq per verification` — differentiator vs. Onfido/Jumio who don't publish this.
+
+### Operational SLA Requirements
+
+| Requirement | Standard (banks) | Sovereign (govt) |
+|---|---|---|
+| Availability | 99.95% | 99.99% |
+| RTO | < 1h | < 15min |
+| RPO | < 1h | < 5min |
+| Latency SLA | p95 < 2s | p95 < 2s |
+| Incident notification | < 4h (DORA) | < 1h |
+| Audit log retention | 5 years (AML) | 10 years |
+| Maintenance window | Weekends 2-6am | 2-week notice |
+
+### Contractual / Legal
+
+| Requirement | What it is |
+|---|---|
+| **DPA** (Data Processing Agreement) | RGPD Article 28 — required before any bank sends us user data |
+| **SLA contract** | Financially-backed uptime guarantees |
+| **Pentest results** | Banks request most recent PASSI report under NDA |
+| **Sub-processor list** | Every infra provider disclosed (RGPD Article 28.3) |
+| **Right to audit** | BNP/SG-tier banks will require right to audit our infrastructure |
+| **Source code escrow** | Government clients require escrow in case we shut down |
+
+### Compliance Delivery Roadmap
+
+| Phase | What we deliver |
+|---|---|
+| **Phase 1** | French hosting (AWS Paris), RGPD privacy-by-design, immutable audit log, DPA template, ISO 27001 started |
+| **Phase 2** | DORA compliance package, LCB-FT admissible audit trail, SOC 2 Type II observation starts, PASSI pentest, carbon footprint published |
+| **Phase 3** | SecNumCloud sovereign tier (OVHcloud), SOC 2 Type II complete, ISO 27001 certified, source code escrow, ANSSI Trusted Lists registration |
+
+---
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |

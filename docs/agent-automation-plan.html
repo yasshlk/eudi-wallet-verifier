@@ -217,6 +217,9 @@ a:hover{text-decoration:underline}
     <a href="#phases" class="sidebar-link">Phase Mapping</a>
     <a href="#exists" class="sidebar-link">What Already Exists</a>
     <a href="#not-scope" class="sidebar-link">Not In Scope</a>
+    <div class="sidebar-section">Product</div>
+    <a href="#why-us" class="sidebar-link">Why Not Open Source?</a>
+    <a href="#saas-reqs" class="sidebar-link">SaaS Requirements</a>
     <div class="sidebar-section">Quality</div>
     <a href="#risks" class="sidebar-link">Risk Registry</a>
     <a href="#tests" class="sidebar-link">Test Plan</a>
@@ -684,9 +687,221 @@ supervisor = SupervisorAgent(
       </ul>
     </section>
 
-    <!-- 09 Risks -->
+    <!-- 09 Why Not Open Source -->
+    <section class="section" id="why-us">
+      <h2 class="section-title"><span class="section-num">09</span> Why Not the Open Source Solution?</h2>
+      <p style="margin-bottom:1.25rem">The EU Commission's <code>eudi-srv-verifier-endpoint</code> is free and ARF-compliant. Here's what a bank actually gets if they take it — vs. what they still need to build.</p>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+        <div style="background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--success);border-radius:var(--radius-lg);padding:1.1rem">
+          <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--success);margin-bottom:.75rem">Open source gives them</div>
+          <ul style="list-style:none;padding:0;margin:0">
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--success)">✓</span> OpenID4VP core (Kotlin/Gradle)</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--success)">✓</span> Basic REST endpoints</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--success)">✓</span> Docker image</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--success)">✓</span> Unit tests</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;display:flex;gap:.5rem"><span style="color:var(--success)">✓</span> ARF compliance at current version</li>
+          </ul>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--red);border-radius:var(--radius-lg);padding:1.1rem">
+          <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--red);margin-bottom:.75rem">Bank still must build</div>
+          <ul style="list-style:none;padding:0;margin:0">
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--red)">✕</span> Multi-tenant isolation</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--red)">✕</span> API keys + authentication</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--red)">✕</span> Webhooks + retry + HMAC signing</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--red)">✕</span> Admin dashboard</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--red)">✕</span> ARF update maintenance (ongoing)</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--red)">✕</span> TLS + K8s + CI/CD + monitoring</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;border-bottom:1px solid var(--divider);display:flex;gap:.5rem"><span style="color:var(--red)">✕</span> Security audits (PASSI)</li>
+            <li style="font-size:.82rem;color:var(--muted);padding:.25rem 0;display:flex;gap:.5rem"><span style="color:var(--red)">✕</span> Full French regulatory compliance stack</li>
+          </ul>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+        <div class="callout danger">
+          <div class="callout-title">Real cost of open-source path</div>
+          <p><strong style="color:var(--red);font-size:1.1rem">€300–500k</strong> integration + <strong style="color:var(--red)">€100k/year</strong> maintenance.<br>6–12 months before first verification.</p>
+        </div>
+        <div class="callout success">
+          <div class="callout-title">Our SaaS</div>
+          <p><code>POST /verifications</code> → webhook. Done.<br>Time to first verification: <strong style="color:var(--success)">&lt; 1 day.</strong></p>
+        </div>
+      </div>
+
+      <div class="callout">
+        <div class="callout-title">Stack advantage</div>
+        <p>Our stack is <strong>Java 21 + Maven</strong>. Every French bank's Java team can read, audit, and integrate our solution. The open-source fork is Kotlin/Gradle — a foreign stack for most French bank engineering departments.</p>
+      </div>
+    </section>
+
+    <!-- 10 SaaS Requirements -->
+    <section class="section" id="saas-reqs">
+      <h2 class="section-title"><span class="section-num">10</span> SaaS Requirements — Banks & French Government</h2>
+
+      <!-- Hosting tiers -->
+      <div class="subsection">
+        <div class="subsection-title">Data Sovereignty & Hosting</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.25rem">
+          <div style="background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--blue);border-radius:var(--radius-lg);padding:1.1rem">
+            <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--blue);margin-bottom:.5rem">Standard Tier</div>
+            <div style="font-size:.95rem;font-weight:700;margin-bottom:.35rem">AWS Paris <code style="font-size:.7rem">eu-west-3</code></div>
+            <div style="font-size:.8rem;color:var(--muted);margin-bottom:.6rem">For commercial banks</div>
+            <ul style="list-style:none;padding:0;margin:0">
+              <li style="font-size:.78rem;color:var(--muted);padding:.2rem 0;display:flex;gap:.4rem"><span style="color:var(--blue)">→</span> Data in France</li>
+              <li style="font-size:.78rem;color:var(--muted);padding:.2rem 0;display:flex;gap:.4rem"><span style="color:var(--blue)">→</span> RGPD Article 44 compliant</li>
+              <li style="font-size:.78rem;color:var(--muted);padding:.2rem 0;display:flex;gap:.4rem"><span style="color:var(--blue)">→</span> 99.95% SLA</li>
+            </ul>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--purple);border-top:3px solid var(--purple);border-radius:var(--radius-lg);padding:1.1rem">
+            <div style="font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--purple);margin-bottom:.5rem">Sovereign Tier</div>
+            <div style="font-size:.95rem;font-weight:700;margin-bottom:.35rem">OVHcloud SecNumCloud</div>
+            <div style="font-size:.8rem;color:var(--muted);margin-bottom:.6rem">For government agencies + regulated banks</div>
+            <ul style="list-style:none;padding:0;margin:0">
+              <li style="font-size:.78rem;color:var(--muted);padding:.2rem 0;display:flex;gap:.4rem"><span style="color:var(--purple)">→</span> ANSSI SecNumCloud qualified</li>
+              <li style="font-size:.78rem;color:var(--muted);padding:.2rem 0;display:flex;gap:.4rem"><span style="color:var(--purple)">→</span> No US Cloud Act exposure</li>
+              <li style="font-size:.78rem;color:var(--muted);padding:.2rem 0;display:flex;gap:.4rem"><span style="color:var(--purple)">→</span> French company (OVHcloud)</li>
+              <li style="font-size:.78rem;color:var(--muted);padding:.2rem 0;display:flex;gap:.4rem"><span style="color:var(--purple)">→</span> 99.99% SLA</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Financial regulations -->
+      <div class="subsection">
+        <div class="subsection-title">Financial Sector Regulations</div>
+        <table>
+          <thead><tr><th>Regulation</th><th>Scope</th><th>What we deliver</th></tr></thead>
+          <tbody>
+            <tr><td><strong>DORA</strong> <span class="badge badge-red" style="font-size:.6rem">Jan 2025</span></td><td>All EU financial entities</td><td>ICT risk docs, incident reporting &lt; 4h, resilience test results, contractual guarantees, right to audit</td></tr>
+            <tr><td><strong>LCB-FT</strong></td><td>French AML — account opening, €15k+ tx</td><td>Legally admissible KYC record: immutable audit trail + timestamp + issuer validation, exportable per ACPR request</td></tr>
+            <tr><td><strong>ACPR</strong></td><td>French banking regulator</td><td>Per-verification immutable log, exportable on demand for regulatory inspection</td></tr>
+            <tr><td><strong>NIS2</strong></td><td>Essential entities incl. financial</td><td>Security incident notification &lt; 24h. Defined IR process.</td></tr>
+            <tr><td><strong>PSD2 / SCA</strong></td><td>Payment services</td><td>Our verification serves as the identity step in SCA flows</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Security certs -->
+      <div class="subsection">
+        <div class="subsection-title">Security Certifications</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.75rem;margin-bottom:1rem">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem">
+            <div style="font-size:.75rem;font-weight:700;color:var(--primary);margin-bottom:.3rem">ISO 27001</div>
+            <div style="font-size:.8rem;color:var(--muted);margin-bottom:.4rem">Information security management</div>
+            <span class="badge badge-orange" style="font-size:.62rem">Before first bank client</span>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem">
+            <div style="font-size:.75rem;font-weight:700;color:var(--primary);margin-bottom:.3rem">SOC 2 Type II</div>
+            <div style="font-size:.8rem;color:var(--muted);margin-bottom:.4rem">Security, availability, confidentiality</div>
+            <span class="badge badge-gold" style="font-size:.62rem">End of Year 1</span>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem">
+            <div style="font-size:.75rem;font-weight:700;color:var(--primary);margin-bottom:.3rem">PASSI Pentest</div>
+            <div style="font-size:.8rem;color:var(--muted);margin-bottom:.4rem">ANSSI-qualified annual pentest</div>
+            <span class="badge badge-gold" style="font-size:.62rem">Phase 2 — Annual</span>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem">
+            <div style="font-size:.75rem;font-weight:700;color:var(--primary);margin-bottom:.3rem">Trusted Lists</div>
+            <div style="font-size:.8rem;color:var(--muted);margin-bottom:.4rem">ANSSI — recognized Verifier</div>
+            <span class="badge badge-success" style="font-size:.62rem">Phase 3</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Environmental -->
+      <div class="subsection">
+        <div class="subsection-title">Environmental / Eco-friendly</div>
+        <table>
+          <thead><tr><th>Requirement</th><th>Driver</th><th>What we do</th></tr></thead>
+          <tbody>
+            <tr><td>Carbon footprint reporting</td><td>CSRD (EU) · Loi Grenelle II (FR)</td><td>Publish PUE, kWh/verification, Scope 1/2/3 emissions. Metric: <code>X gCO₂eq / verification</code></td></tr>
+            <tr><td>Green IT label</td><td>INR — Institut du Numérique Responsable</td><td>Apply for Numérique Responsable certification</td></tr>
+            <tr><td>Eco-designed API</td><td>Public sector procurement criteria</td><td>Minimised payloads, no over-polling, efficient query patterns</td></tr>
+            <tr><td>Renewable energy infra</td><td>Bank CSR supplier requirements</td><td>OVHcloud + Scaleway both on renewable energy — documented in supply chain report</td></tr>
+            <tr><td>ISO 14001</td><td>Environmental management</td><td>Phase 3 certification goal</td></tr>
+          </tbody>
+        </table>
+        <div class="callout success" style="margin-top:1rem">
+          <div class="callout-title">Differentiator</div>
+          <p>Publishing <strong>gCO₂eq per verification</strong> is a differentiator vs. Onfido and Jumio who publish nothing. French public procurement increasingly scores this.</p>
+        </div>
+      </div>
+
+      <!-- SLA table -->
+      <div class="subsection">
+        <div class="subsection-title">Operational SLA</div>
+        <table>
+          <thead><tr><th>Requirement</th><th>Standard (banks)</th><th>Sovereign (govt)</th></tr></thead>
+          <tbody>
+            <tr><td>Availability</td><td>99.95%</td><td>99.99%</td></tr>
+            <tr><td>RTO</td><td>&lt; 1h</td><td>&lt; 15min</td></tr>
+            <tr><td>RPO</td><td>&lt; 1h</td><td>&lt; 5min</td></tr>
+            <tr><td>Latency SLA</td><td>p95 &lt; 2s</td><td>p95 &lt; 2s</td></tr>
+            <tr><td>Incident notification</td><td>&lt; 4h (DORA)</td><td>&lt; 1h</td></tr>
+            <tr><td>Audit log retention</td><td>5 years (AML)</td><td>10 years</td></tr>
+            <tr><td>Maintenance window</td><td>Weekends 2–6am</td><td>2-week notice</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Contractual -->
+      <div class="subsection">
+        <div class="subsection-title">Contractual / Legal</div>
+        <table>
+          <thead><tr><th>Requirement</th><th>What it is</th></tr></thead>
+          <tbody>
+            <tr><td><strong>DPA</strong></td><td>RGPD Article 28 — required before any bank sends us user data</td></tr>
+            <tr><td><strong>SLA contract</strong></td><td>Financially-backed uptime guarantees with penalty clauses</td></tr>
+            <tr><td><strong>PASSI pentest report</strong></td><td>Banks request most recent report under NDA during procurement</td></tr>
+            <tr><td><strong>Sub-processor list</strong></td><td>Every infra provider disclosed (RGPD Article 28.3)</td></tr>
+            <tr><td><strong>Right to audit</strong></td><td>BNP/SG-tier banks require contractual right to audit our infrastructure</td></tr>
+            <tr><td><strong>Source code escrow</strong></td><td>Government clients require escrow deposit in case we shut down</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Compliance roadmap -->
+      <div class="subsection">
+        <div class="subsection-title">Compliance Delivery by Phase</div>
+        <div style="display:flex;flex-direction:column;gap:.75rem">
+          <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--blue);border-radius:var(--radius-lg);padding:1rem">
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem"><span class="badge badge-blue">Phase 1</span><span style="font-size:.8rem;color:var(--muted)">Weeks 1–4 — to sign first client</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:.4rem">
+              <span class="badge badge-primary">French hosting (AWS Paris)</span>
+              <span class="badge badge-primary">RGPD privacy-by-design</span>
+              <span class="badge badge-primary">Immutable audit log</span>
+              <span class="badge badge-primary">DPA template ready</span>
+              <span class="badge badge-primary">ISO 27001 started</span>
+            </div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--success);border-radius:var(--radius-lg);padding:1rem">
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem"><span class="badge badge-success">Phase 2</span><span style="font-size:.8rem;color:var(--muted)">Weeks 5–10 — to sign a bank</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:.4rem">
+              <span class="badge badge-success">DORA compliance package</span>
+              <span class="badge badge-success">LCB-FT admissible audit trail</span>
+              <span class="badge badge-success">SOC 2 Type II observation starts</span>
+              <span class="badge badge-success">PASSI pentest done</span>
+              <span class="badge badge-success">Carbon footprint published</span>
+            </div>
+          </div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--gold);border-radius:var(--radius-lg);padding:1rem">
+            <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.6rem"><span class="badge badge-gold">Phase 3</span><span style="font-size:.8rem;color:var(--muted)">Production — to sign government</span></div>
+            <div style="display:flex;flex-wrap:wrap;gap:.4rem">
+              <span class="badge badge-gold">SecNumCloud sovereign tier</span>
+              <span class="badge badge-gold">SOC 2 Type II complete</span>
+              <span class="badge badge-gold">ISO 27001 certified</span>
+              <span class="badge badge-gold">Source code escrow</span>
+              <span class="badge badge-gold">ANSSI Trusted Lists registration</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11 Risks -->
     <section class="section" id="risks">
-      <h2 class="section-title"><span class="section-num">09</span> Risk Registry</h2>
+      <h2 class="section-title"><span class="section-num">11</span> Risk Registry</h2>
       <table>
         <thead><tr><th>Risk</th><th>Severity</th><th>Owner Agent</th><th>Mitigation</th></tr></thead>
         <tbody>
@@ -750,7 +965,7 @@ supervisor = SupervisorAgent(
 
     <!-- 10 Tests -->
     <section class="section" id="tests">
-      <h2 class="section-title"><span class="section-num">10</span> Test Plan</h2>
+      <h2 class="section-title"><span class="section-num">12</span> Test Plan</h2>
       <table>
         <thead><tr><th>Type</th><th>What</th><th>Agent</th></tr></thead>
         <tbody>
@@ -766,7 +981,7 @@ supervisor = SupervisorAgent(
 
     <!-- 11 Decisions -->
     <section class="section" id="decisions">
-      <h2 class="section-title"><span class="section-num">11</span> Decision Audit Trail</h2>
+      <h2 class="section-title"><span class="section-num">13</span> Decision Audit Trail</h2>
       <p style="margin-bottom:1.25rem">All decisions made autonomously during the autoplan review pipeline. 7 mechanical (one right answer), 2 taste (your call).</p>
       <table>
         <thead><tr><th>#</th><th>Phase</th><th>Decision</th><th>Type</th><th>Principle</th><th>Rationale</th></tr></thead>
