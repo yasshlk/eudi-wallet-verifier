@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: eudi_verifier_test
+          POSTGRES_USER: eudi
+          POSTGRES_PASSWORD: eudi
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eudi"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Build & test
+        run: mvn verify -pl verifier-core,api-gateway -am --no-transfer-progress
+        env:
+          DATABASE_URL: jdbc:postgresql://localhost:5432/eudi_verifier_test
+          DATABASE_USER: eudi
+          DATABASE_PASSWORD: eudi
+          REDIS_HOST: localhost
+          REDIS_PORT: 6379
+
+      - name: Run phase gate supervisor
+        run: bash infra/supervisor-v1.sh
+
+      - name: Upload JaCoCo report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: verifier-core/target/site/jacoco/
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/target/surefire-reports/'
