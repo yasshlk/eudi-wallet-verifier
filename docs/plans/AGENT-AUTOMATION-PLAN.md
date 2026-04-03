@@ -185,6 +185,87 @@ Responsibilities:
 - Escalates blockers to the user via `AskUserQuestion`
 - Tracks ARF spec updates (weekly) and notifies BA + Architect
 
+### Supervisor v1 — Bash Gate Checker Skeleton
+
+Phase 1 uses a lightweight bash script. The Agent SDK app is Phase 2.
+Script location: `scripts/supervisor-v1.sh`
+
+```bash
+#!/usr/bin/env bash
+# supervisor-v1.sh — EUDI Wallet Verifier Phase Gate Checker (v1)
+# Checks all Phase 1 gate criteria and exits non-zero if any fail.
+# Run in CI after each phase increment. Agent SDK supervisor replaces this in Phase 2.
+
+set -euo pipefail
+
+PLAN_FILE="${1:-docs/plans/AGENT-AUTOMATION-PLAN.md}"
+LOG_FILE="SUPERVISOR-LOG.md"
+PASS=0
+FAIL=0
+
+log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "$LOG_FILE"; }
+gate_pass() { log "✅ PASS: $1"; ((PASS++)); }
+gate_fail() { log "❌ FAIL: $1"; ((FAIL++)); }
+
+log "=== Phase Gate 1 Check — $(date -u) ==="
+
+# Gate 1: Flyway migration files exist
+if ls infra/src/main/resources/db/migration/V*.sql 1>/dev/null 2>&1; then
+  gate_pass "Flyway migrations present"
+else
+  gate_fail "No Flyway migrations found at infra/src/main/resources/db/migration/"
+fi
+
+# Gate 2: Tenant isolation test passes
+if mvn -pl api-gateway test -Dtest=TenantIsolationTest -q 2>/dev/null; then
+  gate_pass "TenantIsolationTest passes"
+else
+  gate_fail "TenantIsolationTest FAILED — multi-tenant data leak risk"
+fi
+
+# Gate 3: jacoco coverage gate (80% on verifier-core)
+if mvn -pl verifier-core verify -q 2>/dev/null; then
+  gate_pass "jacoco 80% coverage gate passed (verifier-core)"
+else
+  gate_fail "jacoco coverage below 80% in verifier-core"
+fi
+
+# Gate 4: SSRF blocklist test
+if mvn -pl api-gateway test -Dtest=WebhookSsrfBlocklistTest -q 2>/dev/null; then
+  gate_pass "WebhookSsrfBlocklistTest passes"
+else
+  gate_fail "SSRF blocklist test FAILED — webhook URL validation not enforced"
+fi
+
+# Gate 5: JWS allowlist — reject alg:none
+if mvn -pl verifier-core test -Dtest=JwsAlgorithmAllowlistTest -q 2>/dev/null; then
+  gate_pass "JwsAlgorithmAllowlistTest passes (alg:none rejected)"
+else
+  gate_fail "JwsAlgorithmAllowlistTest FAILED — alg:none may be accepted"
+fi
+
+# Gate 6: ARF conformance test suite (smoke)
+if mvn -pl api-gateway test -Dtest=ArfConformanceSmokeTest -q 2>/dev/null; then
+  gate_pass "ARF conformance smoke test passes"
+else
+  gate_fail "ARF conformance smoke FAILED"
+fi
+
+# Summary
+log "=== Results: $PASS passed, $FAIL failed ==="
+if [ "$FAIL" -gt 0 ]; then
+  log "GATE STATUS: BLOCKED — resolve $FAIL failure(s) before proceeding to next phase"
+  exit 1
+else
+  log "GATE STATUS: CLEARED — all Phase 1 criteria met"
+  exit 0
+fi
+```
+
+**Agent SDK upgrade path (Phase 2):** Replace `scripts/supervisor-v1.sh` with a Python
+agent using `anthropic.Anthropic().beta.messages` streaming. The bash gates become
+`tool_use` calls. Migration is additive — v1 script remains as a CI fallback.
+
 ---
 
 ## What Already Exists
@@ -235,12 +316,45 @@ Responsibilities:
 
 ## Test Plan
 
-- Unit: Spring Boot slice tests on verifier core + API gateway
-- Integration: Full OpenID4VP flow with `issuer.eudiw.dev` + reference wallets
-- Security: OWASP Top 10 on API surface, nonce reuse attacks, VP replay attacks
-- Conformance: EUDI official conformance test suite (all required test vectors)
-- Performance: k6 load test — 100 concurrent verification flows, p95 < 2s
-- E2E: Android + iOS reference wallet → QR scan → webhook delivery
+### Test Stack (Java 21 + Maven)
+
+| Layer | Tool | Module | What it tests |
+|---|---|---|---|
+| Unit | JUnit 5 + Mockito 5 | `verifier-core`, `api-gateway` | Protocol logic, handler dispatch, claim extraction |
+| Integration | Testcontainers (Postgres + Redis) | `api-gateway` | DB migrations, RLS isolation, rate limiting, webhook delivery |
+| Protocol | Custom JUnit 5 extension: VP token harness | `verifier-core` | OpenID4VP flows, SD-JWT parsing, mDoc CBOR decoding, JWS allowlist |
+| E2E | REST-assured + `issuer.eudiw.dev` | `api-gateway` | Full verification flow against live demo issuer |
+| Security | OWASP Top 10 scan + custom JUnit tests | `api-gateway` | SSRF blocklist, nonce replay, alg:none rejection, tenant isolation |
+| Conformance | EUDI Conformance Test Suite (Commission) | `api-gateway` | All required ARF test vectors — required before Phase Gate 1 |
+| Load | k6 | `api-gateway` | 100 concurrent flows, p95 < 2s, throughput > 50 req/s |
+| E2E wallet | Android + iOS reference wallet | Manual | QR scan → webhook delivery on real device |
+
+**Coverage gate:** `jacoco-maven-plugin` configured in `verifier-core/pom.xml` with
+`<haltOnFailure>true</haltOnFailure>` and `<minimum>0.80</minimum>`. Build fails if
+line coverage drops below 80% on the `verifier-core` module. No gate on `api-gateway`
+(Spring wiring code inflates denominator) — integration tests cover it instead.
+
+**Test structure (per module):**
+```
+verifier-core/src/test/java/
+  └── eu/eudi/verifier/
+      ├── protocol/          ← OpenID4VP protocol unit tests
+      │   ├── SdJwtVpHandlerTest.java
+      │   ├── MdocVpHandlerTest.java
+      │   └── JwsAlgorithmAllowlistTest.java
+      ├── claims/            ← Claim extraction + disclosed_claims shape
+      │   └── DisclosedClaimsSerializerTest.java
+      └── trustedlist/       ← TrustedListService Caffeine cache
+          └── TrustedListCacheTest.java
+
+api-gateway/src/test/java/
+  └── eu/eudi/gateway/
+      ├── TenantIsolationTest.java      ← Testcontainers Postgres + RLS
+      ├── WebhookSsrfBlocklistTest.java ← RFC1918 + loopback blocked
+      ├── RateLimitingTest.java         ← Bucket4j Redis integration
+      ├── NonceReplayTest.java          ← Nonce consumed → second attempt rejected
+      └── ArfConformanceSmokeTest.java  ← Required test vectors
+```
 
 ---
 
@@ -563,10 +677,10 @@ The following metrics back the SLA numbers. Monitoring agent must define these o
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 1 | ✅ CLEAR | 8 TODOs resolved: pricing reconciled, SSRF gate added, Trusted List failover, Flyway spec, sandbox isolation, SLO metrics, webhook replay, JWS allowlist |
 | Codex Review | `/codex review` | Independent 2nd opinion | 0 | — | — |
-| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 0 | — | — |
+| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | ✅ CLEAR | 8 issues resolved: Maven multi-module, Supervisor v1 skeleton, Spring Boot 3.4.x, nonce TTL cleanup, disclosed_claims schema, test stack, Trusted List Caffeine cache, Redis quota counter |
 | Design Review | `/plan-design-review` | UI/UX gaps | 0 | — | — |
 
-**VERDICT:** CEO Review CLEAR (HOLD SCOPE mode) — 3 critical gaps resolved (SSRF, Trusted List failover, pricing). Eng Review required before implementation begins.
+**VERDICT:** CEO Review CLEAR + Eng Review CLEAR. Plan is implementation-ready for Phase 1. All architecture, testing, and data model gaps resolved. Next: run Supervisor v1 gate after each agent increment.
 
 ---
 
@@ -585,6 +699,15 @@ The following metrics back the SLA numbers. Monitoring agent must define these o
 | 7 | Eng | Webhook dispatcher scope: retry (3x), HMAC-SHA256, idempotency key | Mechanical | P1 | Missing these causes silent data loss and security issues for clients | Basic fire-and-forget webhook |
 | 8 | Eng | Privacy DB constraint: store result only, never raw VP token | Mechanical | P1+P4 | RGPD + brief's privacy-by-design promise — non-negotiable | Storing full VP for debugging |
 | 9 | Eng | Supervisor v1 = bash gate checker, v2 = Agent SDK app (Phase 2) | Taste | P3+P5 | Reduces implementation risk; pragmatic evolution path | Full Agent SDK from day 1 |
+| 10 | Eng | Maven 4-module reactor: verifier-core / api-gateway / dashboard / infra | Mechanical | P1+P5 | Clear separation of protocol logic from Spring Boot wiring; verifier-core is testable with plain JUnit 5 | Monolithic single-module Maven project |
+| 11 | Eng | Spring Boot version pinned to 3.4.x in parent BOM | Mechanical | P1 | All agents use same version; avoid split-brain dependency resolution | Each agent chooses version independently |
+| 12 | Eng | VpTokenHandler<T> dispatch pattern — one handler per credential format | Mechanical | P1+P5 | Adds mDoc/DCQL without touching SD-JWT handler; each handler independently testable | Giant if-else in single handler class |
+| 13 | Eng | API key format deferred to API Gateway Dev | Taste | P3 | Format is implementation detail; not a planning risk | Specifying format now and over-constraining the dev |
+| 14 | Eng | Nonce cleanup: pg_cron every 5 min, idx_vs_expires index, 10-min grace buffer | Mechanical | P1+P4 | Without this, nonce table grows unbounded (1.2M rows/year) and UNIQUE index degrades | Manual cleanup / no cleanup |
+| 15 | Eng | disclosed_claims canonical shape: {credential_type, issuer, claims{}} | Mechanical | P1+P5 | Bank engineers build KYC logic against this shape; must be an API contract, not an impl detail | Undefined JSONB — let dev decide at serialization time |
+| 16 | Eng | Test stack: JUnit 5 + Mockito 5 + Testcontainers, jacoco 80% gate on verifier-core | Mechanical | P1+P5 | Prevents each agent picking different frameworks; 80% gate enforced in CI | Each module chooses test framework independently |
+| 17 | Eng | Trusted List: Caffeine LoadingCache (1000 entries, 72h TTL), refresh every 24h, fail-open | Mechanical | P1+P4 | No HTTP on hot path; stale cache preferable to blocking verifications during ANSSI outage | Live HTTP call per verification, or Redis shared cache |
+| 18 | Eng | Quota: Redis INCR (quota:{tenant_id}:{YYYY}:{MM}), synced to Postgres every 5 min | Mechanical | P1+P4 | Atomic counter avoids row-level locking at 100 req/s; eventual consistency acceptable for billing | Pessimistic SELECT FOR UPDATE per verification |
 
 ---
 
@@ -683,6 +806,58 @@ Link: <https://docs.eudi-verifier.eu/migration/v2>; rel="successor-version"
 
 ## Technical Deep Dive
 
+### Maven Multi-Module Structure
+
+The project is a single Maven reactor with 4 modules. All modules share the same
+`parent/pom.xml` for dependency management and plugin versions.
+
+```
+eudi-verifier/                          ← reactor root (pom.xml, packaging=pom)
+├── pom.xml                             ← parent POM: Spring Boot 3.4.x BOM, Java 21, jacoco gate
+├── verifier-core/                      ← pure Java, no Spring (protocol logic only)
+│   └── pom.xml
+├── api-gateway/                        ← Spring Boot app (depends on verifier-core)
+│   └── pom.xml
+├── dashboard/                          ← React SPA (built by frontend-maven-plugin)
+│   └── pom.xml
+└── infra/                              ← Docker Compose, K8s manifests, Flyway migration scripts
+    └── pom.xml
+```
+
+**Spring Boot version: 3.4.x (pinned in parent BOM)**
+
+Key parent POM constraints:
+```xml
+<parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.4.3</version>  <!-- or latest 3.4.x at build time -->
+</parent>
+<properties>
+    <java.version>21</java.version>
+    <nimbus-jose-jwt.version>9.40</nimbus-jose-jwt.version>
+    <bucket4j.version>8.10.1</bucket4j.version>
+    <testcontainers.version>1.19.x</testcontainers.version>
+</properties>
+```
+
+**Protocol handler strategy (verifier-core module):**
+
+| Credential format | Handler class | Input | Output |
+|---|---|---|---|
+| SD-JWT VC | `SdJwtVpHandler.java` | Compact serialisation string | `VerificationResult` |
+| mDoc (ISO 18013-5) | `MdocVpHandler.java` | CBOR-encoded DeviceResponse | `VerificationResult` |
+| DCQL query | `DcqlQueryEvaluator.java` | DCQL JSON + VP token | `DisclosedClaims` |
+
+Each handler implements `VpTokenHandler<T>` — the `api-gateway` module dispatches
+based on `credential_type` header / presentation definition format. This keeps
+Spring Boot dependencies out of `verifier-core` and makes each handler independently
+unit-testable with plain JUnit 5 (no Spring context required).
+
+**Flyway migrations:** `infra/src/main/resources/db/migration/` — always prefixed
+`V{n}__{description}.sql`. Run automatically at `api-gateway` startup via
+`spring.flyway.locations=classpath:db/migration`.
+
 ### Database Schema
 
 All tables use PostgreSQL with Row-Level Security (RLS) for multi-tenancy.
@@ -721,10 +896,24 @@ CREATE TABLE verification_sessions (
     state           VARCHAR(32) NOT NULL DEFAULT 'pending',  -- pending|completed|expired|failed
     request_uri     TEXT NOT NULL,                       -- OpenID4VP request_uri
     presentation_definition JSONB NOT NULL,              -- what attributes were requested
-    expires_at      TIMESTAMPTZ NOT NULL,                -- now() + 5 minutes
+    expires_at      TIMESTAMPTZ NOT NULL,                -- now() + 5 minutes (VP session timeout)
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     completed_at    TIMESTAMPTZ
 );
+-- Index for cleanup job — without this, DELETE WHERE expires_at < now() does a full table scan
+CREATE INDEX idx_vs_expires ON verification_sessions(expires_at);
+-- Cleanup: pg_cron job runs every 5 minutes, removes sessions older than 15 minutes
+-- (10-min buffer after the 5-min VP session timeout to allow in-flight completions)
+-- Prerequisite: CREATE EXTENSION IF NOT EXISTS pg_cron;
+SELECT cron.schedule(
+    'cleanup-expired-sessions',
+    '*/5 * * * *',
+    $$DELETE FROM verification_sessions
+      WHERE expires_at < now() - interval '10 minutes'
+        AND state IN ('expired', 'failed')$$
+);
+-- At 100k verifications/month this removes ~1.2M rows/year continuously.
+-- Without this job, the table grows unbounded and nonce UNIQUE index degrades.
 
 -- Verification results (privacy-first: never raw VP)
 CREATE TABLE verification_results (
@@ -741,7 +930,42 @@ CREATE TABLE verification_results (
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
     -- CONSTRAINT: raw VP token is NEVER stored (RGPD privacy-by-design)
 );
+```
 
+**`disclosed_claims` canonical JSON shape:**
+
+The `disclosed_claims` column stores only the attributes explicitly requested by the
+tenant's `presentation_definition`. Bank engineers building KYC logic must rely on
+this shape — it is part of the API contract and must not change between versions.
+
+```json
+{
+  "credential_type": "eu.europa.ec.eudi.pid.1",
+  "issuer": "did:web:issuer.example.eu",
+  "claims": {
+    "family_name": "Dupont",
+    "given_name": "Jean",
+    "birth_date": "1985-03-22",
+    "age_over_18": true,
+    "nationality": "FR",
+    "resident_address": "12 rue de Rivoli, 75001 Paris"
+  }
+}
+```
+
+For **mDoc (ISO 18013-5)** credentials the shape is identical — claims are extracted
+from the CBOR `DeviceSignedItems` and mapped to the same flat `claims` object. The
+`credential_type` will be `org.iso.18013.5.1.mDL` for a mobile driving licence.
+
+Rules:
+- `credential_type` uses the official namespace from ARF PID rulebook / ISO 18013-5
+- `claims` contains ONLY the attributes that were both requested AND disclosed by the wallet holder
+- Attributes NOT in the `presentation_definition` are never present (RGPD minimisation)
+- `null` values are excluded — if a claim was requested but not disclosed, it is absent
+- Date format: ISO 8601 (`YYYY-MM-DD`) for all date claims
+- Boolean claims (`age_over_18`, `age_over_21`) are JSON booleans, not strings
+
+```sql
 -- Immutable audit log (append-only, tamper-evident)
 CREATE TABLE audit_log (
     id              BIGSERIAL PRIMARY KEY,
@@ -827,10 +1051,61 @@ X-RateLimit-Reset: 1712345678
 ```
 
 **Monthly quota enforcement:**
-- Redis atomic counter incremented per verification
-- Synced to Postgres every 5 minutes (eventual consistency acceptable for metering)
-- At 80% quota: email warning to tenant admin
-- At 100% quota: `TENANT_QUOTA_EXCEEDED` error, no new verifications until reset or upgrade
+
+Redis INCR is the source of truth for real-time quota. PostgreSQL is the persistent record.
+
+```
+Key pattern: quota:{tenant_id}:{YYYY}:{MM}
+INCR on each verification (atomic, < 1ms, no row lock)
+Key expires: first day of next month (set TTL at key creation)
+Sync: background @Scheduled job every 5 min:
+  UPDATE tenants SET quota_used = (Redis GET key) WHERE id = {tenant_id}
+```
+
+- At 80% quota: `tenant_quota_used_ratio` Prometheus gauge triggers email warning
+- At 100% quota: `TENANT_QUOTA_EXCEEDED` (HTTP 402), no new verifications until reset or upgrade
+- Month rollover: Redis key expires naturally; quota_used reset to 0 in Postgres by sync job
+
+### Trusted List Caching
+
+The EU Trusted List (ANSSI XML feed) is cached in-process using Caffeine. Every
+verification validates the credential issuer DID against this cache — it must never
+be a blocking HTTP call on the hot path.
+
+```java
+// TrustedListService.java (verifier-core module)
+@Service
+public class TrustedListService {
+
+    // Caffeine cache: max 1000 issuers, TTL 72h from load
+    // On cache miss: return null (issuer not trusted) — do NOT make a live HTTP call
+    private final LoadingCache<String, TrustedIssuer> cache;
+
+    // Refreshed every 24h by Spring @Scheduled job
+    // If refresh fails: keep stale entries (fail-open for in-flight verifications)
+    //                   + fire PagerDuty alert via webhook
+    //                   + log to Prometheus: trusted_list_last_sync_timestamp gauge
+    @Scheduled(fixedDelay = 24 * 60 * 60 * 1000)  // 24h
+    public void refreshTrustedList() { ... }
+
+    public boolean isTrustedIssuer(String issuerDid) {
+        return cache.getIfPresent(issuerDid) != null;
+    }
+}
+```
+
+| Parameter | Value | Rationale |
+|---|---|---|
+| Cache size | 1,000 issuers | Covers all current + near-future EU member state PID issuers |
+| Caffeine TTL | 72h | Stale list served for up to 72h if ANSSI endpoint is down |
+| Refresh schedule | Every 24h | ANSSI publishes weekly, 24h is sufficient freshness |
+| Fail-open policy | Keep stale, alert | A momentary ANSSI outage must not block live verifications |
+| Alert threshold | > 48h since last sync | PagerDuty fires if `trusted_list_last_sync_timestamp` is stale |
+
+**Phase 1 gate criterion:** `TrustedListCacheTest.java` must verify that:
+1. An issuer in the cache returns `isTrustedIssuer = true`
+2. An unknown issuer returns `false` (no live HTTP call attempted)
+3. After a simulated refresh failure, stale entries are still served
 
 ### Logging Strategy
 
