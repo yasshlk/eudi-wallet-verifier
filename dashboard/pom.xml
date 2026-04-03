@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>eu.eudi</groupId>
+        <artifactId>eudi-verifier-parent</artifactId>
+        <version>0.1.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>dashboard</artifactId>
+    <packaging>pom</packaging>
+    <name>EUDI Verifier — Dashboard (React SPA — Phase 2)</name>
+
+    <!-- Phase 2: frontend-maven-plugin will be added here -->
+    <!-- dashboard/src/main/frontend/ will contain the React app -->
+</project>

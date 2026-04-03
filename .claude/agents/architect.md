@@ -37,7 +37,7 @@ eudi-verifier/          ← reactor root
 
 | Format | Handler | Library |
 |---|---|---|
-| SD-JWT VC | `SdJwtVpHandler.java` | Evaluate: nimbus-jose-jwt 9.40 for JWT part |
+| SD-JWT VC | `SdJwtVpHandler.java` | **LOCKED: nimbus-jose-jwt 9.40** — implement SD-JWT disclosure hash verification on top. Apache 2.0, proprietary-safe. Do NOT use danielfett/sd-jwt-java (GPL-3.0). |
 | mDoc (ISO 18013-5) | `MdocVpHandler.java` | cbor-java + ISO spec |
 | DCQL | `DcqlQueryEvaluator.java` | Custom JSON processor |
 
@@ -57,7 +57,7 @@ Key libraries: `nimbus-jose-jwt:9.40`, `bucket4j-spring-boot-starter:8.10.1`, `t
 
 - **PostgreSQL** with Row-Level Security (RLS) for multi-tenancy
 - **PgBouncer** in transaction mode — `SET LOCAL app.current_tenant_id` per request
-- **Flyway** at `infra/src/main/resources/db/migration/` — V{n}__{description}.sql
+- **Flyway** at `api-gateway/src/main/resources/db/migration/` — V{n}__{description}.sql
 - Tables: `tenants`, `api_keys`, `verification_sessions`, `verification_results`, `audit_log`, `webhook_deliveries`
 - `verification_sessions.expires_at` — 5 min VP timeout + idx_vs_expires + pg_cron cleanup
 - `verification_results.disclosed_claims JSONB` — shape: `{credential_type, issuer, claims{}}`

@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: eudi-verifier-api-gateway
+
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/eudi_verifier}
+    username: ${DATABASE_USER:eudi}
+    password: ${DATABASE_PASSWORD:eudi}
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+eudi:
+  verifier:
+    webhook:
+      timeout-seconds: 10
+      max-retries: 5
+    session:
+      ttl-minutes: 5
+    rate-limit:
+      per-second: 10
+      per-minute: 100
+    quota:
+      warning-threshold-percent: 80

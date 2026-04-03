@@ -204,16 +204,16 @@ PASS=0
 FAIL=0
 
 log() { echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] $*" | tee -a "$LOG_FILE"; }
-gate_pass() { log "✅ PASS: $1"; ((PASS++)); }
-gate_fail() { log "❌ FAIL: $1"; ((FAIL++)); }
+gate_pass() { log "✅ PASS: $1"; PASS=$((PASS + 1)); }
+gate_fail() { log "❌ FAIL: $1"; FAIL=$((FAIL + 1)); }
 
 log "=== Phase Gate 1 Check — $(date -u) ==="
 
 # Gate 1: Flyway migration files exist
-if ls infra/src/main/resources/db/migration/V*.sql 1>/dev/null 2>&1; then
+if ls api-gateway/src/main/resources/db/migration/V*.sql 1>/dev/null 2>&1; then
   gate_pass "Flyway migrations present"
 else
-  gate_fail "No Flyway migrations found at infra/src/main/resources/db/migration/"
+  gate_fail "No Flyway migrations found at api-gateway/src/main/resources/db/migration/"
 fi
 
 # Gate 2: Tenant isolation test passes
@@ -244,11 +244,13 @@ else
   gate_fail "JwsAlgorithmAllowlistTest FAILED — alg:none may be accepted"
 fi
 
-# Gate 6: ARF conformance test suite (smoke)
+# Gate 6: ARF conformance test suite (smoke: VC-01 to VC-04)
+# VC-01: valid PID SD-JWT, VC-02: valid mDL mDoc, VC-03: expired cred, VC-04: untrusted issuer
+# Full VC-01..VC-10 suite required for Phase Gate 2
 if mvn -pl api-gateway test -Dtest=ArfConformanceSmokeTest -q 2>/dev/null; then
-  gate_pass "ARF conformance smoke test passes"
+  gate_pass "ARF conformance smoke test passes (VC-01..VC-04)"
 else
-  gate_fail "ARF conformance smoke FAILED"
+  gate_fail "ARF conformance smoke FAILED (VC-01..VC-04)"
 fi
 
 # Summary
@@ -304,7 +306,7 @@ agent using `anthropic.Anthropic().beta.messages` streaming. The bash gates beco
 |---|---|---|---|
 | ARF spec changes mid-build | High | BA + Architect | Weekly ARF watch, Supervisor triggers re-arch if breaking |
 | **Java OpenID4VP port correctness** | **Critical** | **Core Verifier Dev + ARF Conformance Tester** | **Cross-check every protocol step against Kotlin reference. Conformance suite must pass before Phase Gate 1.** |
-| No SD-JWT Java library (mature) | High | Architect | Evaluate 2-3 candidates in Tier 1. If none fit, Core Verifier Dev implements from IETF draft. |
+| No SD-JWT Java library (mature) | **Resolved** | Architect | **LOCKED: nimbus-jose-jwt 9.40** (Apache 2.0). SD-JWT disclosure verification built on top. danielfett/sd-jwt-java rejected (GPL-3.0). |
 | mDoc CBOR parsing complexity | Medium | Core Verifier Dev | Implement against ISO 18013-5 spec + validate with reference wallet |
 | Signing key misconfig in prod | Critical | Security Analyst | Key rotation runbook, Supervisor gate on cert validity |
 | Wallet interop gaps | Medium | ARF Conformance Tester | Test against all 3 reference wallets before gate |
@@ -1440,3 +1442,16 @@ The eIDAS 2.0 ecosystem goes beyond the basic PID (identity document). **Electro
 - EAA packs priced as add-on: +€X/mo per EAA type enabled
 
 **Revenue opportunity:** EAA verification commands premium pricing vs. basic PID. A bank verifying both identity + bank account ownership in one flow pays 2x vs. PID-only.
+
+---
+
+## GSTACK REVIEW REPORT
+
+| Review | Trigger | Why | Runs | Status | Findings |
+|--------|---------|-----|------|--------|----------|
+| CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | — | — |
+| Codex Review | `/codex review` | Independent 2nd opinion | 0 | — | — |
+| Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | CLEAR (PLAN) | 6 issues, 1 critical gap (\_sd\_alg deferred by user) |
+| Design Review | `/plan-design-review` | UI/UX gaps | 0 | — | — |
+
+**VERDICT:** ENG CLEARED — 6 issues resolved, 3 TODOs deferred, 1 critical gap user-accepted (\_sd\_alg).

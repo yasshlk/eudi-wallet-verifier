@@ -75,9 +75,29 @@ Export audit trail (tenant-scoped, ACPR-compliant format).
 Every request:
 1. Extract `Authorization: Bearer {api_key}` header
 2. SHA-256 hash the key → lookup in `api_keys` table
-3. Load `tenant_id` into `TenantContextHolder` (ThreadLocal)
-4. Set `SET LOCAL app.current_tenant_id = '{tenant_id}'` on DB connection (activates RLS)
+3. Load `tenant_id` into `TenantContextHolder` (ThreadLocal) — **ThreadLocal ONLY here, no DB call**
+4. `SET LOCAL app.current_tenant_id = '{tenant_id}'` fires in `TenantAwareDataSource.getConnection()` — **MUST be inside the @Transactional boundary**
 5. All DB queries automatically filtered by RLS
+
+**CRITICAL — PgBouncer transaction mode:** With PgBouncer in transaction mode, `SET LOCAL` resets after each transaction. You MUST issue it via a `DataSource` decorator (not in the filter), so Spring's `@Transactional` calls `getConnection()` inside the transaction boundary:
+
+```java
+// TenantAwareDataSource.java — wraps the real DataSource
+@Override
+public Connection getConnection() throws SQLException {
+    Connection conn = delegate.getConnection();
+    String tenantId = TenantContextHolder.get();
+    if (tenantId != null) {
+        try (Statement s = conn.createStatement()) {
+            // Parameterized alternative: PreparedStatement with ? not supported for SET LOCAL
+            // Tenant IDs are UUIDs — validate UUID format before inserting here
+            s.execute("SET LOCAL app.current_tenant_id = '" + tenantId + "'");
+        }
+    }
+    return conn;
+}
+// ApiKeyAuthFilter only calls TenantContextHolder.set() — never touches DB.
+```
 
 Constant-time key comparison: `MessageDigest.isEqual(expectedHash, receivedHash)`
 
@@ -112,6 +132,8 @@ Never block a verification because Redis is down — log `redis_unavailable_requ
 ```
 
 ## Webhook Dispatcher
+
+**Thread model:** Virtual threads (`spring.threads.virtual.enabled=true` in `application.yml`). Mark `deliverWithRetry()` with `@Async` — each retry attempt blocks the virtual thread (cheap). No thread pool exhaustion under burst load.
 
 ```java
 // 5 retry attempts with exponential backoff:
@@ -150,7 +172,7 @@ Required test classes (Testcontainers for Postgres + Redis):
 - `WebhookSsrfBlocklistTest.java` — RFC1918, loopback, cloud metadata blocked
 - `RateLimitingTest.java` — Bucket4j Redis integration, fail-open on Redis down
 - `NonceReplayTest.java` — second presentation with same nonce → HTTP 409
-- `ArfConformanceSmokeTest.java` — required ARF test vectors
+- `ArfConformanceSmokeTest.java` — Phase Gate 1 smoke: **VC-01** (valid PID SD-JWT), **VC-02** (valid mDL mDoc), **VC-03** (expired credential → PRESENTATION_INVALID), **VC-04** (untrusted issuer → ISSUER_NOT_TRUSTED). Full VC-01..VC-10 suite required for Phase Gate 2.
 
 ## Error Response Format
 
@@ -167,7 +189,7 @@ Required test classes (Testcontainers for Postgres + Redis):
 
 ## Rules
 
-- **RLS must be set on every DB connection before the first query.** No exceptions.
+- **RLS must be set on every DB connection before the first query.** No exceptions. `TenantAwareDataSource.getConnection()` must throw `IllegalStateException` (not silently skip) if `TenantContextHolder.get()` returns null — a null tenant ID must never result in an unscoped query.
 - **Never log the full API key.** Log `key_prefix` (first 8 chars) only.
 - **Webhook URLs must be validated at registration AND at delivery** (DNS rebinding protection).
 - **All DB writes go through Flyway migrations.** No `CREATE TABLE` in application code.

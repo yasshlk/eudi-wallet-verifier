@@ -1,0 +1,32 @@
+# Maven
+target/
+*.class
+*.jar
+*.war
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.code-workspace
+
+# Environment
+.env
+.env.local
+*.env
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+logs/
+
+# Docker
+infra/docker/postgres_data/
+
+# Node (dashboard)
+node_modules/
+dashboard/src/main/frontend/node_modules/
+dashboard/src/main/frontend/build/
+dashboard/src/main/frontend/.env.local

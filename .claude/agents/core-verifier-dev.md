@@ -55,6 +55,8 @@ DO NOT copy Kotlin code. DO NOT use Gradle. Read it, understand the protocol ste
 
 ## SD-JWT Implementation
 
+**Library decision (locked):** Use `nimbus-jose-jwt:9.40` — already in BOM, Apache 2.0 licensed, proprietary-safe. Implement SD-JWT selective disclosure hash verification on top of nimbus JWT parsing. Do NOT use danielfett/sd-jwt-java (GPL-3.0 — incompatible).
+
 SD-JWT spec: https://www.ietf.org/archive/id/draft-ietf-oauth-selective-disclosure-jwt-13.txt
 
 Key implementation points:
@@ -73,17 +75,48 @@ Key implementation points:
 
 ## Trusted List Caching
 
-```java
-// MUST implement exactly:
-LoadingCache<String, TrustedIssuer> cache = Caffeine.newBuilder()
-    .maximumSize(1000)
-    .expireAfterWrite(72, TimeUnit.HOURS)
-    .build(issuerDid -> fetchFromAnssi(issuerDid));
+**Pattern: eager warm at startup, lazy HTTP never on hot path.**
 
-// @Scheduled(fixedDelay = 24h) — refresh job
-// On refresh failure: keep stale, log to Prometheus, fire PagerDuty alert
-// isTrustedIssuer(): cache.getIfPresent() — NEVER make live HTTP on verification hot path
+```java
+// Cache is a plain Map-like Caffeine (no LoadingCache — no lazy HTTP)
+Cache<String, TrustedIssuer> cache = Caffeine.newBuilder()
+    .maximumSize(10_000)
+    .expireAfterWrite(72, TimeUnit.HOURS)
+    .build();
+
+// @PostConstruct: fail fast if ANSSI is unreachable at startup
+@PostConstruct
+public void warmCache() {
+    List<TrustedIssuer> issuers = fetcher.fetchAll(); // throws BeanCreationException on failure
+    issuers.forEach(i -> cache.put(i.did(), i));
+    log.info("Trusted list warm: {} issuers loaded", issuers.size());
+}
+
+// Hot path — zero HTTP, always cache-only:
+public boolean isTrustedIssuer(String did) {
+    return cache.getIfPresent(did) != null;
+}
+
+// @Scheduled refresh job (24h) — protected by Resilience4j CircuitBreaker:
+@Scheduled(fixedDelay = "PT24H")
+@CircuitBreaker(name = "trustedList", fallbackMethod = "refreshFailed")
+public void refresh() {
+    List<TrustedIssuer> issuers = fetcher.fetchAll();
+    cache.invalidateAll();
+    issuers.forEach(i -> cache.put(i.did(), i));
+}
+private void refreshFailed(Exception e) {
+    log.error("Trusted list refresh failed — serving stale cache");
+    meterRegistry.counter("trustedlist_refresh_failures_total").increment();
+    // PagerDuty alert fired via Prometheus alerting rule, not inline
+}
 ```
+
+**Rules:**
+- `isTrustedIssuer()` NEVER makes HTTP. Always `cache.getIfPresent()`.
+- Startup failure (ANSSI unreachable) is a hard fail — do not start with empty trusted list.
+- Refresh failure is soft — serve stale, alert, continue.
+- Add `resilience4j-spring-boot3` to verifier-core dependencies (Apache 2.0).
 
 ## Test Requirements
 
