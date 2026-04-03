@@ -222,6 +222,13 @@ a:hover{text-decoration:underline}
     <a href="#monetization" class="sidebar-link">Monetization</a>
     <a href="#why-us" class="sidebar-link">Why Not Open Source?</a>
     <a href="#saas-reqs" class="sidebar-link">SaaS Requirements</a>
+    <div class="sidebar-section">Design & Tech</div>
+    <a href="#product-design" class="sidebar-link">Product Design</a>
+    <a href="#tech-deep-dive" class="sidebar-link">Technical Deep Dive</a>
+    <div class="sidebar-section">Business & Legal</div>
+    <a href="#biz-ops" class="sidebar-link">Business Operations</a>
+    <a href="#regulatory" class="sidebar-link">Regulatory Deep Dive</a>
+    <a href="#growth" class="sidebar-link">Growth & Expansion</a>
     <div class="sidebar-section">Quality</div>
     <a href="#risks" class="sidebar-link">Risk Registry</a>
     <a href="#tests" class="sidebar-link">Test Plan</a>
@@ -1358,6 +1365,515 @@ supervisor = SupervisorAgent(
           </tr>
         </tbody>
       </table>
+    </section>
+
+    <!-- 16 Product Design -->
+    <section class="section" id="product-design">
+      <h2 class="section-title"><span class="section-num">16</span> Product Design</h2>
+
+      <div class="subsection">
+        <div class="subsection-title">User Stories — Core Flows</div>
+        <table>
+          <thead><tr><th>#</th><th>As a…</th><th>I want to…</th><th>So that…</th><th>Priority</th></tr></thead>
+          <tbody>
+            <tr><td>US-01</td><td>Integration engineer</td><td>Call POST /v1/verifications → receive QR code</td><td>App displays QR for wallet scanning</td><td><span class="badge badge-red">P0</span></td></tr>
+            <tr><td>US-02</td><td>Integration engineer</td><td>Receive webhook on completion</td><td>Backend notified without polling</td><td><span class="badge badge-red">P0</span></td></tr>
+            <tr><td>US-03</td><td>Integration engineer</td><td>Specify attributes to request (name, DOB, address)</td><td>RGPD data minimisation</td><td><span class="badge badge-red">P0</span></td></tr>
+            <tr><td>US-04</td><td>Integration engineer</td><td>Receive <code>{ verified: true/false }</code></td><td>Clear signal for downstream KYC logic</td><td><span class="badge badge-red">P0</span></td></tr>
+            <tr><td>US-05</td><td>Compliance officer</td><td>Export audit trail for a given session ID</td><td>Respond to ACPR inspection request</td><td><span class="badge badge-red">P0</span></td></tr>
+            <tr><td>US-06</td><td>Product manager</td><td>See real-time verification stats in dashboard</td><td>Monitor adoption and funnel drop-off</td><td><span class="badge badge-blue">P1</span></td></tr>
+            <tr><td>US-07</td><td>Tenant admin</td><td>Create and rotate API keys without support</td><td>Autonomous credential management</td><td><span class="badge badge-blue">P1</span></td></tr>
+            <tr><td>US-08</td><td>Tenant admin</td><td>Set + test webhook endpoints</td><td>Validate integration before go-live</td><td><span class="badge badge-blue">P1</span></td></tr>
+            <tr><td>US-09</td><td>CISO</td><td>Download last PASSI pentest report</td><td>Fulfil internal security vendor review</td><td><span class="badge badge-blue">P1</span></td></tr>
+            <tr><td>US-10</td><td>New developer</td><td>First successful verification in &lt; 1 day</td><td>Evaluate product without a sales call</td><td><span class="badge badge-gold">P2</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Onboarding Flow</div>
+        <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-bottom:1.25rem;font-size:.82rem">
+          <span class="badge badge-primary">Sign up</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-primary">Email verify</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-primary">Tenant provisioned</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-primary">API key issued</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-primary">Webhook configured</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-success">Sandbox verification</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-gold">Go-live review</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-orange">First production call</span>
+        </div>
+        <table>
+          <thead><tr><th>Step</th><th>Actor</th><th>System action</th><th>Exit criterion</th></tr></thead>
+          <tbody>
+            <tr><td>1. Sign up</td><td>Developer</td><td>Create account (email + company)</td><td>Email confirmed</td></tr>
+            <tr><td>2. Tenant provisioned</td><td>System</td><td>Create DB row, generate API key, provision sandbox</td><td>Dashboard accessible</td></tr>
+            <tr><td>3. Configure webhook</td><td>Developer</td><td>Enter HTTPS endpoint, test delivery</td><td>Webhook receives test ping → 200</td></tr>
+            <tr><td>4. Sandbox verification</td><td>Developer</td><td>POST /v1/verifications → scan QR with reference wallet</td><td>Webhook delivers <code>verified: true</code></td></tr>
+            <tr><td>5. Go-live review</td><td>Sales / Auto</td><td>Enterprise: review call. Starter: auto-approve</td><td>Production API key activated</td></tr>
+            <tr><td>6. Production first call</td><td>Developer</td><td>First real wallet user scanned</td><td>Customer success ping sent</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Error UX Catalog</div>
+        <div class="callout" style="margin-bottom:1rem">
+          <div class="callout-title">Standard Error Envelope</div>
+          <pre><code>{
+  "error": {
+    "code": "WALLET_CREDENTIAL_EXPIRED",
+    "message": "The presented credential has expired.",
+    "hint": "Ask the user to renew their EUDI wallet credential.",
+    "request_id": "req_01J...",
+    "docs_url": "https://docs.eudi-verifier.eu/errors/WALLET_CREDENTIAL_EXPIRED"
+  }
+}</code></pre>
+        </div>
+        <table>
+          <thead><tr><th>Error code</th><th>HTTP</th><th>Cause</th><th>Client hint</th></tr></thead>
+          <tbody>
+            <tr><td><code>CREDENTIAL_EXPIRED</code></td><td>422</td><td>Validity period elapsed</td><td>Ask user to renew in wallet</td></tr>
+            <tr><td><code>CREDENTIAL_REVOKED</code></td><td>422</td><td>Issuer revoked the credential</td><td>Cannot proceed — notify user</td></tr>
+            <tr><td><code>ISSUER_NOT_TRUSTED</code></td><td>422</td><td>Issuer not on EU Trusted List</td><td>Reject — flag for compliance review</td></tr>
+            <tr><td><code>WALLET_NOT_CERTIFIED</code></td><td>422</td><td>Wallet not on certified list</td><td>Reject — unsupported wallet</td></tr>
+            <tr><td><code>PRESENTATION_EXPIRED</code></td><td>422</td><td>VP nonce outside 5-min window</td><td>Replay or clock skew — retry</td></tr>
+            <tr><td><code>NONCE_REPLAY</code></td><td>422</td><td>Nonce already consumed</td><td>Replay detected — log + alert</td></tr>
+            <tr><td><code>SIGNATURE_INVALID</code></td><td>422</td><td>JWS/CBOR MAC failed</td><td>Tampered credential — reject + alert</td></tr>
+            <tr><td><code>MISSING_ATTRIBUTES</code></td><td>422</td><td>Requested attrs not disclosed</td><td>User declined — inform them</td></tr>
+            <tr><td><code>SESSION_TIMEOUT</code></td><td>408</td><td>QR not scanned within 5 min</td><td>Re-initiate verification</td></tr>
+            <tr><td><code>TENANT_RATE_LIMITED</code></td><td>429</td><td>Per-tenant quota exceeded</td><td>Retry after <code>Retry-After</code> header</td></tr>
+            <tr><td><code>TENANT_QUOTA_EXCEEDED</code></td><td>429</td><td>Monthly quota exhausted</td><td>Upgrade plan or contact sales</td></tr>
+            <tr><td><code>INTERNAL_ERROR</code></td><td>500</td><td>Unexpected server error</td><td>Retry with exponential backoff</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">API Versioning Strategy</div>
+        <div class="callout warn">
+          <div class="callout-title">Rule</div>
+          <p>URL-based versioning: <code>/v1/</code>, <code>/v2/</code> — no header-based versioning. Breaking change → new major version. Minimum 6-month deprecation window with <code>Sunset</code> + <code>Deprecation</code> headers.</p>
+        </div>
+        <table>
+          <thead><tr><th>Rule</th><th>Detail</th></tr></thead>
+          <tbody>
+            <tr><td>Stable URL</td><td><code>/v1/</code> is stable for the lifetime of the major version</td></tr>
+            <tr><td>Breaking change</td><td>Adding required fields, removing fields, changing semantics → <code>/v2/</code></td></tr>
+            <tr><td>Non-breaking change</td><td>Adding optional fields, new endpoints, new error codes → same version</td></tr>
+            <tr><td>Deprecation notice</td><td><code>Sunset</code> + <code>Deprecation</code> headers on deprecated endpoints</td></tr>
+            <tr><td>Deprecation period</td><td>Minimum 6 months from Sunset date before removal</td></tr>
+            <tr><td>Sunset email</td><td>All tenant admin emails notified at Sunset header issuance</td></tr>
+            <tr><td>Version support</td><td>Each major version supported ≥ 18 months after successor GA</td></tr>
+          </tbody>
+        </table>
+        <pre style="margin-top:1rem"><code>Deprecation: true
+Sunset: Sat, 01 Nov 2026 00:00:00 GMT
+Link: &lt;https://docs.eudi-verifier.eu/migration/v2&gt;; rel="successor-version"</code></pre>
+      </div>
+    </section>
+
+    <!-- 17 Technical Deep Dive -->
+    <section class="section" id="tech-deep-dive">
+      <h2 class="section-title"><span class="section-num">17</span> Technical Deep Dive</h2>
+
+      <div class="subsection">
+        <div class="subsection-title">Database Schema</div>
+        <div class="callout purple">
+          <div class="callout-title">Privacy constraint</div>
+          <p>Raw VP tokens are <strong>never</strong> stored. Only disclosed claim values are persisted — enforced at DB constraint level, not just application code.</p>
+        </div>
+        <pre><code>-- Tenant registry
+CREATE TABLE tenants (
+    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    slug          VARCHAR(63) UNIQUE NOT NULL,
+    name          VARCHAR(255) NOT NULL,
+    plan          VARCHAR(32) NOT NULL DEFAULT 'starter',
+    monthly_quota INTEGER NOT NULL DEFAULT 1000,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    suspended_at  TIMESTAMPTZ
+);
+
+-- API keys (SHA-256 hashed — never store plaintext)
+CREATE TABLE api_keys (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id   UUID NOT NULL REFERENCES tenants(id),
+    key_hash    CHAR(64) NOT NULL UNIQUE,   -- SHA-256 hex
+    key_prefix  VARCHAR(8) NOT NULL,        -- first 8 chars for UI
+    label       VARCHAR(128),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    revoked_at  TIMESTAMPTZ
+);
+
+-- Verification sessions (request lifecycle)
+CREATE TABLE verification_sessions (
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id               UUID NOT NULL REFERENCES tenants(id),
+    nonce                   CHAR(43) NOT NULL UNIQUE,  -- base64url(32 random bytes)
+    state                   VARCHAR(32) NOT NULL DEFAULT 'pending',
+    presentation_definition JSONB NOT NULL,
+    expires_at              TIMESTAMPTZ NOT NULL,      -- now() + 5 minutes
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at            TIMESTAMPTZ
+);
+
+-- Verification results (never raw VP)
+CREATE TABLE verification_results (
+    id               UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id       UUID NOT NULL REFERENCES verification_sessions(id),
+    tenant_id        UUID NOT NULL REFERENCES tenants(id),
+    verified         BOOLEAN NOT NULL,
+    failure_reason   VARCHAR(64),
+    disclosed_claims JSONB,     -- only requested+disclosed attributes
+    issuer_did       TEXT,
+    credential_type  VARCHAR(128),
+    created_at       TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Append-only tamper-evident audit log
+CREATE TABLE audit_log (
+    id           BIGSERIAL PRIMARY KEY,
+    tenant_id    UUID NOT NULL REFERENCES tenants(id),
+    session_id   UUID REFERENCES verification_sessions(id),
+    event_type   VARCHAR(64) NOT NULL,
+    actor        VARCHAR(128),
+    ip_address   INET,
+    payload_hash CHAR(64),
+    hmac_sig     CHAR(64) NOT NULL,  -- HMAC-SHA256(row_data, audit_key)
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- App DB user has NO UPDATE/DELETE on audit_log
+
+-- Webhook delivery tracking
+CREATE TABLE webhook_deliveries (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id      UUID NOT NULL REFERENCES tenants(id),
+    session_id     UUID NOT NULL REFERENCES verification_sessions(id),
+    endpoint_url   TEXT NOT NULL,
+    payload_hash   CHAR(64) NOT NULL,
+    attempt_number SMALLINT NOT NULL DEFAULT 1,
+    http_status    SMALLINT,
+    delivered_at   TIMESTAMPTZ,
+    next_retry_at  TIMESTAMPTZ,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);</code></pre>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Multi-Tenancy Model</div>
+        <table>
+          <thead><tr><th>Concern</th><th>Approach</th><th>Rationale</th></tr></thead>
+          <tbody>
+            <tr><td>Data isolation</td><td>PostgreSQL RLS — every query filtered by <code>tenant_id</code></td><td>No cross-tenant leak possible at DB level</td></tr>
+            <tr><td>Connection pooling</td><td>PgBouncer transaction mode — <code>SET LOCAL app.current_tenant_id</code> per connection</td><td>RLS context set per-request</td></tr>
+            <tr><td>API key resolution</td><td>SHA-256 hash lookup → tenant_id loaded into request context</td><td>Constant-time comparison, key never stored plaintext</td></tr>
+            <tr><td>Noisy neighbour</td><td>Per-tenant rate limiting (Redis) + monthly quota (Postgres counter)</td><td>One tenant cannot saturate shared infra</td></tr>
+            <tr><td>Audit trail</td><td>All audit_log rows tagged with tenant_id</td><td>ACPR export filtered to one tenant</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Secrets Management</div>
+        <table>
+          <thead><tr><th>Environment</th><th>Signing Keys</th><th>API Master Secret</th><th>DB Password</th></tr></thead>
+          <tbody>
+            <tr><td>Local dev</td><td>JKS file (mkcert EC secp256r1)</td><td><code>.env</code> gitignored</td><td>Docker Postgres, <code>.env</code></td></tr>
+            <tr><td>CI/CD</td><td>GitHub Actions secret</td><td>GitHub Actions secret</td><td>GitHub Actions secret</td></tr>
+            <tr><td>Prod (Standard)</td><td>AWS KMS HSM-backed (<code>eu-west-3</code>)</td><td>AWS Secrets Manager</td><td>RDS + Secrets Manager auto-rotation</td></tr>
+            <tr><td>Prod (Sovereign)</td><td>OVHcloud KMS (SecNumCloud)</td><td>OVHcloud Vault</td><td>OVHcloud managed Postgres</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:.75rem;font-size:.85rem;color:var(--muted)">Signing keys rotated every 90 days — old key kept 30 days for in-flight verifications. All rotations automated.</p>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Rate Limiting — Bucket4j + Redis</div>
+        <table>
+          <thead><tr><th>Limit type</th><th>Scope</th><th>Default</th></tr></thead>
+          <tbody>
+            <tr><td>Per-tenant per-second</td><td>API key</td><td>10 req/s</td></tr>
+            <tr><td>Per-tenant per-minute</td><td>API key</td><td>100 req/min</td></tr>
+            <tr><td>Per-tenant per-month</td><td>Verification count</td><td>Plan quota (1k / 10k / 100k)</td></tr>
+            <tr><td>Per-IP unauthenticated</td><td>Auth endpoint</td><td>5 req/min (not configurable)</td></tr>
+          </tbody>
+        </table>
+        <pre style="margin-top:1rem"><code>HTTP 429 Too Many Requests
+Retry-After: 42
+X-RateLimit-Limit: 10
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1712345678</code></pre>
+        <p style="margin-top:.75rem;font-size:.85rem;color:var(--muted)">At 80% monthly quota: email warning. At 100%: <code>TENANT_QUOTA_EXCEEDED</code> — no new verifications until reset or upgrade.</p>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Logging Strategy</div>
+        <div class="callout danger">
+          <div class="callout-title">Hard rule — never log PII or cryptographic material</div>
+          <p>Raw VP token, disclosed attributes, private keys, API key raw values, and nonces (after consumption) must never appear in any log line.</p>
+        </div>
+        <pre><code>{
+  "timestamp": "2026-04-03T14:23:01.123Z",
+  "level": "INFO",
+  "service": "api-gateway",
+  "request_id": "req_01J8...",
+  "tenant_id": "t_abc123",
+  "event": "VERIFICATION_COMPLETED",
+  "verified": true,
+  "credential_type": "eu.europa.ec.eudi.pid.1",
+  "duration_ms": 1240,
+  "trace_id": "4bf92f3577b34da6"
+}</code></pre>
+        <p style="margin-top:.75rem;font-size:.85rem;color:var(--muted)">Retention: 90 days hot (ELK/Loki) → 2 years cold (S3) → 5 years archive encrypted (AML requirement).</p>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Backup & Disaster Recovery</div>
+        <table>
+          <thead><tr><th>Tier</th><th>RPO</th><th>RTO</th><th>Mechanism</th></tr></thead>
+          <tbody>
+            <tr><td>Standard (AWS)</td><td>1 hour</td><td>1 hour</td><td>RDS hourly snapshots, Multi-AZ standby</td></tr>
+            <tr><td>Sovereign (OVHcloud)</td><td>5 min</td><td>15 min</td><td>Streaming replication to secondary AZ, PITR enabled</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:.75rem;font-size:.85rem;color:var(--muted)">Monthly automated restore drill: restore latest snapshot to isolated VPC → smoke test → confirm row counts. Results logged to <code>backup_validation_log</code>.</p>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Webhook Security</div>
+        <pre><code>X-EUDI-Signature: t=1712345678,v1=hmac_sha256_hex
+// v1 = HMAC-SHA256(webhook_secret, t + "." + json_body)
+// Reject if |now - t| > 300 seconds (replay protection)</code></pre>
+        <div style="margin-top:1rem">
+          <div class="subsection-title" style="font-size:.85rem">Retry schedule</div>
+          <table>
+            <thead><tr><th>Attempt</th><th>Delay</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Immediate</td></tr>
+              <tr><td>2</td><td>30 seconds</td></tr>
+              <tr><td>3</td><td>5 minutes</td></tr>
+              <tr><td>4</td><td>30 minutes</td></tr>
+              <tr><td>5</td><td>2 hours → FAILED, admin notified</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 18 Business Operations -->
+    <section class="section" id="biz-ops">
+      <h2 class="section-title"><span class="section-num">18</span> Business Operations</h2>
+
+      <div class="subsection">
+        <div class="subsection-title">Billing & Metering Pipeline</div>
+        <div style="display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin-bottom:1rem;font-size:.82rem">
+          <span class="badge badge-primary">API call</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-primary">Redis INCR (atomic)</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-primary">5min sync to Postgres</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-gold">Monthly invoice (Stripe)</span><span style="color:var(--faint)">→</span>
+          <span class="badge badge-orange">Overage charged</span>
+        </div>
+        <table>
+          <thead><tr><th>Plan</th><th>Monthly verifications</th><th>Price</th><th>Overage</th></tr></thead>
+          <tbody>
+            <tr><td>Starter</td><td>1,000</td><td>€149/mo</td><td>€0.20/verification</td></tr>
+            <tr><td>Growth</td><td>10,000</td><td>€499/mo</td><td>€0.10/verification</td></tr>
+            <tr><td>Scale</td><td>100,000</td><td>€1,499/mo</td><td>€0.05/verification</td></tr>
+            <tr><td>Enterprise</td><td>Custom</td><td>Custom</td><td>Negotiated</td></tr>
+            <tr><td>Sovereign Add-on</td><td>+€500/mo on Scale+</td><td>OVHcloud infra included</td><td>Same rates</td></tr>
+          </tbody>
+        </table>
+        <p style="margin-top:.75rem;font-size:.85rem;color:var(--muted)">Failed payment: 3-day grace period → API key suspended (not deleted). Stripe Billing Meter API for usage-based invoicing.</p>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Support Model</div>
+        <table>
+          <thead><tr><th>Tier</th><th>SLA</th><th>Channel</th><th>Response time</th></tr></thead>
+          <tbody>
+            <tr><td>Starter</td><td>Business hours</td><td>Email ticket</td><td>&lt; 24h</td></tr>
+            <tr><td>Growth</td><td>Business hours</td><td>Email + Slack shared</td><td>&lt; 8h</td></tr>
+            <tr><td>Scale</td><td>8am–10pm CET</td><td>Email + Slack dedicated</td><td>&lt; 4h</td></tr>
+            <tr><td>Enterprise</td><td>24/7</td><td>Dedicated Slack + phone</td><td>&lt; 1h P0/P1, &lt; 4h P2</td></tr>
+            <tr><td>Sovereign</td><td>24/7 + on-site option</td><td>Dedicated + phone</td><td>&lt; 1h all severities</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:.75rem;font-size:.85rem;color:var(--muted)">
+          Escalation: L1 (integration) → L2 (product engineering) → L3 (security/compliance). Status page: <code>status.eudi-verifier.eu</code> updated within 15 min of incident start.
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Pilot Program — Signing First Beta Clients</div>
+        <table>
+          <thead><tr><th>Stage</th><th>What we offer</th><th>What we ask</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Alpha pilot</strong> (0–3 mo)</td><td>Free sandbox, weekly sync, dedicated Slack</td><td>Written feedback, 1 case study</td></tr>
+            <tr><td><strong>Beta pilot</strong> (3–6 mo)</td><td>Free production (capped 500/mo), best-effort SLA</td><td>NDA + reference status, co-authored press release at GA</td></tr>
+            <tr><td><strong>Early adopter</strong> (6–12 mo)</td><td>50% discount for 12 months</td><td>Formal endorsement, ACPR evidence co-development</td></tr>
+          </tbody>
+        </table>
+        <div class="callout success" style="margin-top:1rem">
+          <div class="callout-title">Selection criteria</div>
+          <p>French fintech or regulated entity · live eIDAS 2.0 use case planned 2026–2027 · engineering team capable of REST API integration · willing to participate in monthly feedback sessions</p>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Partnership Terms</div>
+        <table>
+          <thead><tr><th>Partner type</th><th>Model</th><th>Revenue share</th><th>What they bring</th></tr></thead>
+          <tbody>
+            <tr><td>System Integrators (Capgemini, Sopra, Atos)</td><td>Referral + reseller</td><td>20% Year 1 ARR</td><td>Bank relationships, procurement framework</td></tr>
+            <tr><td>Wallet providers (Thales, IN Groupe)</td><td>Technology partner</td><td>No rev share — mutual certification benefit</td><td>Joint demos, interop testing</td></tr>
+            <tr><td>Cloud partners (OVHcloud, Scaleway)</td><td>Infrastructure partner</td><td>Co-sell credits + marketplace listing</td><td>SecNumCloud path, French cloud credibility</td></tr>
+            <tr><td>Consultancies</td><td>Referral</td><td>10% Year 1 ARR</td><td>Project-level introductions</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 19 Regulatory Deep Dive -->
+    <section class="section" id="regulatory">
+      <h2 class="section-title"><span class="section-num">19</span> Regulatory Deep Dive</h2>
+
+      <div class="subsection">
+        <div class="subsection-title">Data Residency — Technical Enforcement</div>
+        <div class="callout danger">
+          <div class="callout-title">Not just contractual — must be technically guaranteed</div>
+          <p>AWS SCP at org level denies any API call referencing a non-EU region. KMS keys are region-bound to <code>eu-west-3</code> — encrypted data cannot be decrypted outside the region.</p>
+        </div>
+        <table>
+          <thead><tr><th>Layer</th><th>Standard (AWS eu-west-3)</th><th>Sovereign (OVHcloud SecNumCloud)</th></tr></thead>
+          <tbody>
+            <tr><td>Compute</td><td>ECS tasks in eu-west-3 only</td><td>OVHcloud Dedicated Servers, FR DCs</td></tr>
+            <tr><td>Database</td><td>RDS eu-west-3, Multi-AZ within region</td><td>OVHcloud Managed PostgreSQL, FR only</td></tr>
+            <tr><td>Object storage</td><td>S3 eu-west-3, replication denied by bucket policy</td><td>OVHcloud Object Storage, FR region</td></tr>
+            <tr><td>Encryption keys</td><td>AWS KMS HSM-backed, eu-west-3 bound</td><td>OVHcloud KMS, SecNumCloud zone</td></tr>
+            <tr><td>Logs</td><td>CloudWatch eu-west-3, no cross-region export</td><td>OVHcloud Logs Data Platform, FR</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Audit Log Format (ACPR-Acceptable)</div>
+        <pre><code>{
+  "schema_version": "1.0",
+  "entry_id": "al_01J8K2M3N4P5Q6R7",
+  "tenant_id": "t_abc123",
+  "tenant_name": "Banque Exemple SA",
+  "session_id": "vs_01J8K2...",
+  "event_type": "VERIFICATION_COMPLETED",
+  "event_timestamp": "2026-04-03T14:23:01.123Z",
+  "actor": "apikey:sk_live_****1234",
+  "ip_address_hash": "sha256:a1b2c3...",
+  "result": {
+    "verified": true,
+    "credential_type": "eu.europa.ec.eudi.pid.1",
+    "issuer_did": "did:x509:0:sha256:...",
+    "credential_expires_at": "2027-01-15T10:00:00Z"
+  },
+  "integrity": {
+    "payload_hash": "sha256:d4e5f6...",
+    "hmac_sig": "sha256:7g8h9i...",
+    "hmac_key_id": "audit-key-2026-q1"
+  }
+}</code></pre>
+        <p style="margin-top:.75rem;font-size:.85rem;color:var(--muted)">Export format: NDJSON (one entry per line), delivered as signed encrypted ZIP. Tamper-evident: ACPR inspector can verify any entry is unmodified via HMAC chain.</p>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">DORA Incident Response Procedure</div>
+        <table>
+          <thead><tr><th>Level</th><th>Definition</th><th>DORA notification</th><th>Client notification</th></tr></thead>
+          <tbody>
+            <tr><td><span class="sev-critical">P0</span></td><td>Full service outage</td><td>4h to competent authority</td><td>1h to affected clients</td></tr>
+            <tr><td><span class="sev-high">P1</span></td><td>Partial outage (&gt;10% errors) or data integrity concern</td><td>4h if financial entity affected</td><td>2h to affected clients</td></tr>
+            <tr><td><span class="sev-medium">P2</span></td><td>Degraded performance (p95 &gt; 5s)</td><td>Not required unless prolonged</td><td>Status page within 15min</td></tr>
+            <tr><td><span class="sev-low">P3</span></td><td>Minor, no user impact</td><td>Not required</td><td>None</td></tr>
+          </tbody>
+        </table>
+        <div class="callout warn" style="margin-top:1rem">
+          <div class="callout-title">P0/P1 Timeline</div>
+          <p>T+0 PagerDuty alert · T+15min incident bridge opened · T+30min DORA draft prepared · T+2h status page + client email · <strong>T+4h DORA notification submitted to ACPR</strong> · T+72h preliminary post-mortem · T+30 days final RCA submitted</p>
+        </div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">eIDAS Monitoring — Staying Current with ARF</div>
+        <table>
+          <thead><tr><th>Source</th><th>Frequency</th><th>Owner agent</th><th>Action on change</th></tr></thead>
+          <tbody>
+            <tr><td>EU Commission ARF releases (GitHub)</td><td>Weekly</td><td>BA Agent</td><td>Diff new version, flag breaking changes</td></tr>
+            <tr><td>ETSI standards (TS 119 461)</td><td>Monthly</td><td>Security Agent</td><td>Assess impact on credential validation</td></tr>
+            <tr><td>ANSSI Trusted List (XML)</td><td>Weekly</td><td>Compliance Agent</td><td>Pull new XML, update trusted issuer cache</td></tr>
+            <tr><td>OpenID Foundation (OpenID4VP)</td><td>Per release</td><td>Architect Agent</td><td>Assess spec delta, schedule sprint if needed</td></tr>
+            <tr><td>EU Official Journal (implementing acts)</td><td>Weekly</td><td>BA Agent</td><td>Monitor for new delegated regulations</td></tr>
+            <tr><td>DORA RTS updates (EBA/ESMA)</td><td>Per release</td><td>Compliance Agent</td><td>Update contractual guarantees + evidence pack</td></tr>
+          </tbody>
+        </table>
+        <div class="callout danger" style="margin-top:1rem">
+          <div class="callout-title">Re-certification triggers — stop feature work immediately</div>
+          <p>ARF mandatory attribute list change · OpenID4VP major version bump · New credential format mandated by Commission · ANSSI Trusted List schema change · ACPR new guidance on digital identity audits</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 20 Growth & Expansion -->
+    <section class="section" id="growth">
+      <h2 class="section-title"><span class="section-num">20</span> Growth &amp; Expansion</h2>
+
+      <div class="subsection">
+        <div class="subsection-title">EU Member State Expansion Roadmap</div>
+        <table>
+          <thead><tr><th>Country</th><th>National wallet</th><th>Trusted List authority</th><th>Target phase</th></tr></thead>
+          <tbody>
+            <tr><td>🇫🇷 France</td><td>France Identité (IN Groupe)</td><td>ANSSI</td><td><span class="badge badge-blue">Phase 1</span></td></tr>
+            <tr><td>🇩🇪 Germany</td><td>Bundesdruckerei / Authada</td><td>BSI</td><td><span class="badge badge-gold">Phase 3</span></td></tr>
+            <tr><td>🇪🇸 Spain</td><td>FNMT-RCM wallet</td><td>MINECO</td><td><span class="badge badge-gold">Phase 3</span></td></tr>
+            <tr><td>🇮🇹 Italy</td><td>IPZS wallet</td><td>AgID</td><td><span class="badge badge-gold">Phase 3</span></td></tr>
+            <tr><td>🇳🇱 Netherlands</td><td>DigiD wallet</td><td>RDI</td><td><span class="badge badge-gold">Phase 3</span></td></tr>
+            <tr><td>🇧🇪 Belgium</td><td>Itsme</td><td>CCB</td><td><span class="badge badge-orange">Scale</span></td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:.75rem;font-size:.85rem;color:var(--muted)">Per-country expansion checklist: register on national Trusted List (3–6 months) → validate national wallet interop → legal review of national implementing regulations → update Trusted Issuer cache → localize dashboard + error messages → assign country contact or SI partner.</div>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Cross-Border Flows — Works Out of the Box</div>
+        <div class="callout success">
+          <div class="callout-title">No per-country code needed</div>
+          <p>OpenID4VP is protocol-agnostic to national borders. A French bank can verify a German citizen's wallet because all national Trusted Lists are federated into the European Trusted List. Our verifier pulls all EU national lists daily.</p>
+        </div>
+        <pre><code>French bank → POST /v1/verifications (requested: family_name, given_name, birth_date)
+→ German user scans QR with German eIDAS 2.0 wallet
+→ German wallet presents eu.europa.ec.eudi.pid.1 credential
+→ Verifier validates against German entry in EU Trusted List
+→ Webhook: { verified: true, country: "DE", attributes: { family_name: "Müller", ... } }</code></pre>
+        <p style="margin-top:.75rem;font-size:.85rem;color:var(--muted)">What we maintain: daily sync of all EU national Trusted Lists · national credential schema normalization layer (maps country-specific attribute names to common output schema).</p>
+      </div>
+
+      <div class="subsection">
+        <div class="subsection-title">Attribute Marketplace — Beyond PID</div>
+        <div class="callout">
+          <div class="callout-title">Electronic Attestations of Attributes (EAA)</div>
+          <p>eIDAS 2.0 goes beyond identity. Sector-specific credentials unlock premium use cases — each priced as an add-on attribute pack.</p>
+        </div>
+        <table>
+          <thead><tr><th>EAA type</th><th>Issuer type</th><th>Use case</th></tr></thead>
+          <tbody>
+            <tr><td>mDL (ISO 18013-5)</td><td>National DMV</td><td>Age verification, car rental, KYC</td></tr>
+            <tr><td>Professional qualification</td><td>Professional bodies</td><td>Access to regulated services (lawyer, doctor)</td></tr>
+            <tr><td>Educational diploma (Europass)</td><td>Universities</td><td>Employment, regulated profession access</td></tr>
+            <tr><td>Social security number</td><td>National social security</td><td>Benefits, tax, cross-border employment</td></tr>
+            <tr><td>Bank account ownership (EBA pilot)</td><td>Banks</td><td>Open banking identity</td></tr>
+            <tr><td>Health insurance card</td><td>National health funds</td><td>Cross-border healthcare access</td></tr>
+          </tbody>
+        </table>
+        <div class="callout success" style="margin-top:1rem">
+          <div class="callout-title">Revenue opportunity</div>
+          <p>EAA packs priced as monthly add-ons per attribute type enabled. A bank verifying PID + bank account ownership in one flow pays 2× vs. PID-only. Credential format diversity (SD-JWT VC, mDoc, JSON-LD VC) fully abstracted behind our API.</p>
+        </div>
+      </div>
     </section>
 
   </main>

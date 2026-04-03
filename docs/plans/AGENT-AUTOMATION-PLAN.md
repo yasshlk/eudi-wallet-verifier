@@ -560,3 +560,581 @@ Additionally: our stack is **Java 21 + Maven**. Every French bank's Java team ca
 | 7 | Eng | Webhook dispatcher scope: retry (3x), HMAC-SHA256, idempotency key | Mechanical | P1 | Missing these causes silent data loss and security issues for clients | Basic fire-and-forget webhook |
 | 8 | Eng | Privacy DB constraint: store result only, never raw VP token | Mechanical | P1+P4 | RGPD + brief's privacy-by-design promise — non-negotiable | Storing full VP for debugging |
 | 9 | Eng | Supervisor v1 = bash gate checker, v2 = Agent SDK app (Phase 2) | Taste | P3+P5 | Reduces implementation risk; pragmatic evolution path | Full Agent SDK from day 1 |
+
+---
+
+## Product Design
+
+### User Stories — Core Flows
+
+| # | As a… | I want to… | So that… | Priority |
+|---|-------|-----------|----------|----------|
+| US-01 | Bank integration engineer | Call POST /v1/verifications and receive a QR code | My app can display the QR to the user for wallet scanning | P0 |
+| US-02 | Bank integration engineer | Receive a webhook when verification completes | My backend is notified without polling | P0 |
+| US-03 | Bank integration engineer | Specify which attributes to request (name, DOB, address) | I only get the data I need — RGPD minimisation | P0 |
+| US-04 | Bank integration engineer | Receive a structured JSON result with `verified: true/false` | My downstream KYC logic has a clear signal | P0 |
+| US-05 | Bank compliance officer | Export the full audit trail for a given verification ID | I can respond to an ACPR inspection request | P0 |
+| US-06 | Fintech product manager | See real-time verification stats in the dashboard | I can monitor adoption and funnel drop-off | P1 |
+| US-07 | Tenant admin | Create and rotate API keys without contacting support | I can manage credentials autonomously | P1 |
+| US-08 | Tenant admin | Set webhook endpoints and test delivery | I can validate my webhook integration before go-live | P1 |
+| US-09 | Bank CISO | Download the last PASSI pentest report | I can fulfil my internal security vendor review | P1 |
+| US-10 | New developer | Reach "first successful verification" in < 1 day | I can evaluate the product without a sales call | P2 |
+
+### Onboarding Flow
+
+```
+Sign-up → Email verify → Tenant provisioned → API key issued
+    → Webhook endpoint configured → Test verification (sandbox)
+    → Reviewed by sales (enterprise) OR self-serve go-live (starter)
+    → First production verification
+```
+
+**Step-by-step:**
+
+| Step | Actor | System action | Exit criterion |
+|------|-------|---------------|----------------|
+| 1. Sign up | Developer | Create account (email + company) | Email confirmed |
+| 2. Tenant provisioned | System | Create DB tenant row, generate API key, provision sandbox | Dashboard accessible |
+| 3. Configure webhook | Developer | Enter HTTPS endpoint URL, optionally test delivery | Webhook receives test ping with 200 response |
+| 4. Sandbox verification | Developer | Call POST /v1/verifications, scan with reference wallet | Receive `verified: true` result via webhook |
+| 5. Explore dashboard | Developer | View audit trail, result detail, latency stats | — |
+| 6. Go-live review | Sales / Auto | Enterprise: review call. Starter: auto-approve | Production API key activated |
+| 7. Production first call | Developer | First real wallet user scanned | Customer success ping at this milestone |
+
+### Error UX Catalog
+
+Every error response follows this envelope:
+
+```json
+{
+  "error": {
+    "code": "WALLET_CREDENTIAL_EXPIRED",
+    "message": "The presented credential has expired.",
+    "hint": "Ask the user to renew their EUDI wallet credential.",
+    "request_id": "req_01J...",
+    "docs_url": "https://docs.eudi-verifier.eu/errors/WALLET_CREDENTIAL_EXPIRED"
+  }
+}
+```
+
+| Error code | HTTP | Cause | Client hint |
+|-----------|------|-------|-------------|
+| `CREDENTIAL_EXPIRED` | 422 | Credential validity period elapsed | Ask user to renew credential in wallet |
+| `CREDENTIAL_REVOKED` | 422 | Issuer has revoked the credential | Cannot proceed — notify user |
+| `ISSUER_NOT_TRUSTED` | 422 | Issuer not on EU Trusted List | Reject — flag for compliance review |
+| `WALLET_NOT_CERTIFIED` | 422 | Wallet app not on certified wallet list | Reject — unsupported wallet |
+| `PRESENTATION_EXPIRED` | 422 | VP token nonce/`iat` outside 5-minute window | Replay attack or clock skew — retry |
+| `NONCE_REPLAY` | 422 | Nonce already consumed | Replay detected — log and alert |
+| `SIGNATURE_INVALID` | 422 | JWS/CBOR MAC verification failed | Tampered credential — reject + alert |
+| `MISSING_ATTRIBUTES` | 422 | Requested attributes not disclosed | User chose not to share — inform them |
+| `SESSION_TIMEOUT` | 408 | User did not scan QR within 5 minutes | Re-initiate verification |
+| `TENANT_RATE_LIMITED` | 429 | Per-tenant request quota exceeded | Retry after `Retry-After` header |
+| `TENANT_QUOTA_EXCEEDED` | 429 | Monthly verification quota exhausted | Upgrade plan or contact sales |
+| `INTERNAL_ERROR` | 500 | Unexpected server error | Retry with exponential backoff; contact support if persistent |
+
+### API Versioning Strategy
+
+**URL-based versioning:** `/v1/`, `/v2/` — no header-based versioning (breaks curl, Postman, and most HTTP clients).
+
+| Rule | Detail |
+|------|--------|
+| **Stable URL** | `/v1/` is stable for the lifetime of the major version |
+| **Breaking change** → new version | Adding required fields, removing fields, changing semantics = `/v2/` |
+| **Non-breaking change** → same version | Adding optional fields, new endpoints, new error codes |
+| **Deprecation notice** | `Sunset` response header + `Deprecation` header on deprecated endpoints |
+| **Deprecation period** | Minimum 6 months from `Sunset` date before endpoint removed |
+| **Sunset email** | All tenant admin emails notified at Sunset header issuance |
+| **Changelog** | Public changelog at `/changelog` — every change logged |
+| **Version support window** | Each major version supported for minimum 18 months after successor GA |
+
+Example headers on a deprecated endpoint:
+```
+Deprecation: true
+Sunset: Sat, 01 Nov 2026 00:00:00 GMT
+Link: <https://docs.eudi-verifier.eu/migration/v2>; rel="successor-version"
+```
+
+---
+
+## Technical Deep Dive
+
+### Database Schema
+
+All tables use PostgreSQL with Row-Level Security (RLS) for multi-tenancy.
+
+```sql
+-- Tenant registry
+CREATE TABLE tenants (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    slug            VARCHAR(63) UNIQUE NOT NULL,         -- used in logs, never in URLs
+    name            VARCHAR(255) NOT NULL,
+    plan            VARCHAR(32) NOT NULL DEFAULT 'starter',
+    monthly_quota   INTEGER NOT NULL DEFAULT 1000,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    suspended_at    TIMESTAMPTZ
+);
+
+-- API keys (hashed — never store plaintext)
+CREATE TABLE api_keys (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id       UUID NOT NULL REFERENCES tenants(id),
+    key_hash        CHAR(64) NOT NULL UNIQUE,            -- SHA-256 hex of raw key
+    key_prefix      VARCHAR(8) NOT NULL,                 -- first 8 chars for UI display
+    label           VARCHAR(128),
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    last_used_at    TIMESTAMPTZ,
+    revoked_at      TIMESTAMPTZ
+);
+
+-- Verification sessions (request lifecycle)
+CREATE TABLE verification_sessions (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id       UUID NOT NULL REFERENCES tenants(id),
+    nonce           CHAR(43) NOT NULL UNIQUE,            -- base64url(32 random bytes)
+    state           VARCHAR(32) NOT NULL DEFAULT 'pending',  -- pending|completed|expired|failed
+    request_uri     TEXT NOT NULL,                       -- OpenID4VP request_uri
+    presentation_definition JSONB NOT NULL,              -- what attributes were requested
+    expires_at      TIMESTAMPTZ NOT NULL,                -- now() + 5 minutes
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at    TIMESTAMPTZ
+);
+
+-- Verification results (privacy-first: never raw VP)
+CREATE TABLE verification_results (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id      UUID NOT NULL REFERENCES verification_sessions(id),
+    tenant_id       UUID NOT NULL REFERENCES tenants(id),
+    verified        BOOLEAN NOT NULL,
+    failure_reason  VARCHAR(64),                         -- error code if verified=false
+    disclosed_claims JSONB,                              -- ONLY requested+disclosed attributes
+    issuer_did      TEXT,                                -- credential issuer identifier
+    credential_type VARCHAR(128),                        -- e.g. eu.europa.ec.eudi.pid.1
+    issued_at       TIMESTAMPTZ,
+    expires_at      TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+    -- CONSTRAINT: raw VP token is NEVER stored (RGPD privacy-by-design)
+);
+
+-- Immutable audit log (append-only, tamper-evident)
+CREATE TABLE audit_log (
+    id              BIGSERIAL PRIMARY KEY,
+    tenant_id       UUID NOT NULL REFERENCES tenants(id),
+    session_id      UUID REFERENCES verification_sessions(id),
+    event_type      VARCHAR(64) NOT NULL,                -- VERIFICATION_INITIATED, COMPLETED, etc.
+    actor           VARCHAR(128),                        -- API key prefix or system
+    ip_address      INET,
+    payload_hash    CHAR(64),                            -- SHA-256 of event payload
+    hmac_sig        CHAR(64) NOT NULL,                   -- HMAC-SHA256(row_data, audit_key)
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+-- Audit log is append-only: no UPDATE/DELETE permissions granted to app user
+
+-- Webhook delivery tracking
+CREATE TABLE webhook_deliveries (
+    id              UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id       UUID NOT NULL REFERENCES tenants(id),
+    session_id      UUID NOT NULL REFERENCES verification_sessions(id),
+    endpoint_url    TEXT NOT NULL,
+    payload_hash    CHAR(64) NOT NULL,                   -- SHA-256 of JSON payload
+    attempt_number  SMALLINT NOT NULL DEFAULT 1,
+    http_status     SMALLINT,
+    response_body   TEXT,                                -- truncated to 1KB
+    delivered_at    TIMESTAMPTZ,
+    next_retry_at   TIMESTAMPTZ,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+```
+
+**RLS policy (per-tenant isolation):**
+```sql
+ALTER TABLE verification_sessions ENABLE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON verification_sessions
+    USING (tenant_id = current_setting('app.current_tenant_id')::UUID);
+-- Same policy applied to all tenant-scoped tables
+```
+
+### Multi-Tenancy Model
+
+| Concern | Approach | Rationale |
+|---------|----------|-----------|
+| **Data isolation** | PostgreSQL RLS — every query filtered by `tenant_id` | No cross-tenant data leak possible at DB level |
+| **Connection pooling** | PgBouncer in transaction mode — `SET LOCAL app.current_tenant_id` per connection | RLS context set per-request, not per-connection |
+| **API key resolution** | SHA-256 hash lookup → tenant_id loaded into request context | Key never stored plaintext; hash comparison is constant-time |
+| **Tenant provisioning** | Synchronous on sign-up — row inserted, RLS policy auto-applies | No manual DB partitioning needed |
+| **Noisy neighbour** | Per-tenant rate limiting (Redis) + monthly quota (Postgres counter) | One tenant cannot saturate shared infrastructure |
+| **Audit trail** | All audit_log rows tagged with tenant_id | ACPR can request export filtered to one tenant |
+
+### Secrets Management
+
+| Environment | Signing Keys | API Master Secret | DB Password |
+|-------------|-------------|-------------------|-------------|
+| **Local dev** | JKS file (mkcert EC secp256r1) | `.env` file (gitignored) | Docker Postgres, `.env` |
+| **CI/CD** | GitHub Actions secret | GitHub Actions secret | GitHub Actions secret |
+| **Staging** | AWS Secrets Manager | AWS Secrets Manager | AWS RDS auto-rotation |
+| **Production (Standard)** | AWS KMS (HSM-backed, `eu-west-3`) | AWS Secrets Manager | AWS RDS + Secrets Manager auto-rotation |
+| **Production (Sovereign)** | OVHcloud KMS (SecNumCloud zone) | OVHcloud Vault | OVHcloud managed Postgres |
+
+**Key rotation policy:**
+- Signing keys: rotated every 90 days, old key kept 30 days for in-flight verifications
+- API master secret: rotated every 180 days
+- All rotations automated — no manual key copy-paste
+
+### Rate Limiting
+
+Implementation: **Bucket4j** (Java, Redis-backed token bucket) applied at Spring Security filter level.
+
+| Limit type | Scope | Default | Override |
+|-----------|-------|---------|----------|
+| Per-tenant per-second | API key | 10 req/s | Per-plan config in `tenants` table |
+| Per-tenant per-minute | API key | 100 req/min | Per-plan config |
+| Per-tenant per-month | Verification count | See pricing tier | Configurable per contract |
+| Per-IP unauthenticated | Auth endpoint | 5 req/min | Not configurable |
+
+Response on limit exceeded:
+```
+HTTP 429 Too Many Requests
+Retry-After: 42
+X-RateLimit-Limit: 10
+X-RateLimit-Remaining: 0
+X-RateLimit-Reset: 1712345678
+```
+
+**Monthly quota enforcement:**
+- Redis atomic counter incremented per verification
+- Synced to Postgres every 5 minutes (eventual consistency acceptable for metering)
+- At 80% quota: email warning to tenant admin
+- At 100% quota: `TENANT_QUOTA_EXCEEDED` error, no new verifications until reset or upgrade
+
+### Logging Strategy
+
+**Rule: never log PII or cryptographic material.**
+
+| What to log | What NEVER to log |
+|-------------|-------------------|
+| `session_id`, `tenant_id`, `event_type` | Raw VP token |
+| `verified: true/false`, `failure_reason` | Disclosed credential attributes |
+| `request_id`, `duration_ms`, `http_status` | Full `disclosed_claims` payload |
+| `issuer_did`, `credential_type` | Private keys, API key raw values |
+| `ip_address` (hashed in prod logs) | Nonce (after consumption) |
+
+**Log format (structured JSON, shipped to ELK/Loki):**
+```json
+{
+  "timestamp": "2026-04-03T14:23:01.123Z",
+  "level": "INFO",
+  "service": "api-gateway",
+  "request_id": "req_01J8...",
+  "tenant_id": "t_abc123",
+  "event": "VERIFICATION_COMPLETED",
+  "verified": true,
+  "credential_type": "eu.europa.ec.eudi.pid.1",
+  "duration_ms": 1240,
+  "trace_id": "4bf92f3577b34da6"
+}
+```
+
+**Log retention:** 90 days hot (ELK), 2 years cold (S3/OVHcloud Object Storage), 5 years archive (encrypted, for AML).
+
+### Backup & Disaster Recovery
+
+| Tier | RPO | RTO | Mechanism |
+|------|-----|-----|-----------|
+| Standard (AWS) | 1 hour | 1 hour | RDS automated backups (hourly snapshots), Multi-AZ standby |
+| Sovereign (OVHcloud) | 5 min | 15 min | Streaming replication to secondary AZ, PITR enabled |
+
+**DR procedure (Standard tier):**
+1. Incident detected by CloudWatch / PagerDuty alert (< 2 min)
+2. Runbook triggered: confirm primary failure, initiate RDS failover (automated, ~60s)
+3. ECS service health check resumes on standby (< 5 min)
+4. Post-incident: snapshot restored to new primary, old primary promoted to replica
+5. DORA 4h notification sent if financial entity client is affected
+
+**Backup validation:** Monthly automated restore drill — restore latest snapshot to isolated VPC, run smoke test suite, confirm row count matches. Results logged to `backup_validation_log`.
+
+### Webhook Security
+
+Every webhook delivery is signed and replay-protected.
+
+**Signature:**
+```
+X-EUDI-Signature: t=1712345678,v1=hmac_sha256_hex
+```
+- `t` = Unix timestamp of delivery attempt
+- `v1` = `HMAC-SHA256(webhook_secret, t + "." + json_body)`
+
+**Client verification (Java example):**
+```java
+String expectedSig = HMAC.sha256(webhookSecret, timestamp + "." + body);
+boolean valid = MessageDigest.isEqual(
+    expectedSig.getBytes(), receivedSig.getBytes()  // constant-time
+);
+if (!valid || Math.abs(now() - timestamp) > 300) throw new WebhookRejectedException();
+```
+
+**Replay protection:** reject any delivery where `|now - t| > 300 seconds`.
+
+**Retry policy:**
+| Attempt | Delay |
+|---------|-------|
+| 1 | Immediate |
+| 2 | 30 seconds |
+| 3 | 5 minutes |
+| 4 | 30 minutes |
+| 5 | 2 hours |
+
+After 5 failures: delivery marked `FAILED`, tenant admin notified by email, event remains in `webhook_deliveries` for manual replay via dashboard.
+
+---
+
+## Business Operations
+
+### Billing & Metering
+
+**Metering pipeline:**
+```
+API call → Redis INCR (atomic, per-tenant) → every 5min sync to Postgres
+         → monthly invoice generated via Stripe → overage charged on invoice
+```
+
+| Plan | Monthly verifications | Price | Overage |
+|------|-----------------------|-------|---------|
+| Starter | 1,000 | €149/mo | €0.20/verification |
+| Growth | 10,000 | €499/mo | €0.10/verification |
+| Scale | 100,000 | €1,499/mo | €0.05/verification |
+| Enterprise | Custom | Custom | Negotiated |
+| Sovereign Add-on | +€500/mo on Scale+ | OVHcloud infra included | Same rates |
+
+**Stripe integration:**
+- Usage-based billing via Stripe Billing Meter API
+- Invoices generated on the 1st of each month
+- Overage invoiced 5 days after month close (allows for sync lag)
+- Failed payment: 3-day grace period, then API key suspended (not deleted)
+
+**Unit economics targets:**
+
+| Metric | Target |
+|--------|--------|
+| Gross margin | > 75% |
+| CAC payback | < 12 months |
+| LTV/CAC | > 5x |
+| Cost per verification | < €0.008 at scale |
+
+### Support Model
+
+| Tier | SLA | Channel | Response time |
+|------|-----|---------|---------------|
+| Starter | Business hours | Email ticket | < 24h |
+| Growth | Business hours | Email + Slack shared | < 8h |
+| Scale | Extended (8am-10pm CET) | Email + Slack dedicated | < 4h |
+| Enterprise | 24/7 | Dedicated Slack + phone | < 1h P0/P1, < 4h P2 |
+| Sovereign | 24/7 + on-site option | Dedicated + phone | < 1h all severities |
+
+**Escalation path:**
+1. L1 — Integration support (webhook config, API key issues, sandbox questions)
+2. L2 — Product engineering (ARF compliance questions, result interpretation)
+3. L3 — Security / compliance (PASSI report requests, ACPR audit, DORA evidence pack)
+
+**Status page:** public at `status.eudi-verifier.eu` — updated within 15 minutes of incident start.
+
+### Pilot Program
+
+How we sign first 2–3 beta clients before full certification:
+
+| Stage | What we offer | What we ask |
+|-------|---------------|-------------|
+| **Alpha pilot** (0–3 months) | Free sandbox access, weekly sync, dedicated Slack | Written feedback, 1 case study |
+| **Beta pilot** (3–6 months) | Free production access (capped at 500 verifications/mo), SLA on best-effort basis | NDA + reference customer status, co-authored press release at GA |
+| **Early adopter** (6–12 months) | 50% discount for 12 months, named in compliance docs | Formal endorsement, ACPR evidence co-development |
+
+**Selection criteria for pilot clients:**
+- French fintech or regulated entity (bank, insurance, payment institution)
+- Has a live eIDAS 2.0 use case planned for 2026–2027
+- Engineering team capable of REST API integration
+- Willing to participate in monthly feedback sessions
+
+### Partnership Terms
+
+| Partner type | Model | Revenue share | What they bring |
+|-------------|-------|---------------|-----------------|
+| **System Integrators** (Capgemini, Sopra, Atos) | Referral + reseller | 20% of Year 1 ARR on referred clients | Bank relationships, procurement framework navigation |
+| **Wallet providers** (Thales, IN Groupe) | Technology partner | No rev share — mutual certification benefit | Joint demos, co-marketing, interop testing |
+| **Cloud partners** (OVHcloud, Scaleway) | Infrastructure partner | Co-sell credits + marketplace listing | SecNumCloud path, French cloud credibility |
+| **Consultancies** | Referral | 10% of Year 1 ARR | Project-level introductions |
+
+**SI agreement terms:**
+- Minimum 6-month exclusivity window per named client introduction
+- SI must complete 2-day technical enablement before selling
+- Deal registration required within 30 days of client introduction
+- Rev share paid quarterly, 30-day net
+
+---
+
+## Regulatory Deep Dive
+
+### Data Residency — Technical Enforcement
+
+"Data hosted in France" must be a technical guarantee, not just a contractual promise.
+
+| Layer | Standard tier (AWS `eu-west-3`) | Sovereign tier (OVHcloud SecNumCloud) |
+|-------|--------------------------------|--------------------------------------|
+| **Compute** | ECS tasks in `eu-west-3` only — no cross-region replication | OVHcloud Dedicated Servers, Gravelines + Roubaix DCs |
+| **Database** | RDS in `eu-west-3`, Multi-AZ within same region | OVHcloud Managed PostgreSQL, FR DCs only |
+| **Object storage** | S3 in `eu-west-3`, bucket policy denies replication | OVHcloud Object Storage, FR region |
+| **Backups** | S3 cross-AZ within `eu-west-3` only | OVHcloud backup within FR |
+| **Logs** | CloudWatch `eu-west-3`, no cross-region export | OVHcloud Logs Data Platform, FR |
+| **CDN** | CloudFront with `PriceClass_100` limited to EU PoPs | None — direct only |
+| **DNS** | AWS Route 53 (no PII in DNS) | OVHcloud DNS |
+
+**Technical controls:**
+- AWS SCP (Service Control Policy) at organization level: deny any API call that references a non-EU region
+- OVHcloud: contractual + technical DCs restricted to FR — verified in annual audit
+- KMS keys are region-bound (`eu-west-3`) — data encrypted with regional keys cannot be decrypted outside region
+
+**Evidence for ACPR / bank audit:**
+- Annual data residency attestation from hosting provider
+- AWS Config rule: `EC2_INSTANCE_IN_ALLOWED_REGION` with `eu-west-3` only
+- Quarterly internal audit report showing zero cross-region data transfers
+
+### Audit Log Format (ACPR-Acceptable)
+
+Each audit log entry exported for regulatory inspection:
+
+```json
+{
+  "schema_version": "1.0",
+  "entry_id": "al_01J8K2M3N4P5Q6R7",
+  "tenant_id": "t_abc123",
+  "tenant_name": "Banque Exemple SA",
+  "session_id": "vs_01J8K2...",
+  "event_type": "VERIFICATION_COMPLETED",
+  "event_timestamp": "2026-04-03T14:23:01.123Z",
+  "actor": "apikey:sk_live_****1234",
+  "ip_address_hash": "sha256:a1b2c3...",
+  "result": {
+    "verified": true,
+    "credential_type": "eu.europa.ec.eudi.pid.1",
+    "issuer_did": "did:x509:0:sha256:...",
+    "credential_issued_at": "2025-01-15T10:00:00Z",
+    "credential_expires_at": "2027-01-15T10:00:00Z"
+  },
+  "integrity": {
+    "payload_hash": "sha256:d4e5f6...",
+    "hmac_sig": "sha256:7g8h9i...",
+    "hmac_key_id": "audit-key-2026-q1"
+  }
+}
+```
+
+**Tamper-evidence:** `hmac_sig = HMAC-SHA256(audit_key, payload_hash + entry_id + event_timestamp)`. Audit key rotates quarterly, old key kept 10 years. ACPR inspector can verify any entry is unmodified.
+
+**Export format:** NDJSON (one JSON object per line) — machine-readable, importable into ACPR's systems. Delivered as signed, encrypted ZIP via secure transfer channel.
+
+### Incident Response — DORA Compliance
+
+**Severity levels:**
+
+| Level | Definition | DORA notification | Client notification | Internal response |
+|-------|-----------|-------------------|--------------------|--------------------|
+| **P0** | Full service outage | 4h to competent authority | 1h to affected clients | Immediate all-hands, CEO informed |
+| **P1** | Partial outage (>10% errors) or data integrity concern | 4h if financial entity affected | 2h to affected clients | On-call + engineering lead paged |
+| **P2** | Degraded performance (p95 > 5s) | Not required unless prolonged | Status page updated within 15min | On-call responds |
+| **P3** | Minor issue, no user impact | Not required | None | Ticket created, resolved in sprint |
+
+**DORA 4-hour notification procedure (P0/P1):**
+1. T+0: PagerDuty alert fired, on-call engineer acknowledges
+2. T+15min: Incident bridge opened (Slack #incident channel), severity assessed
+3. T+30min: If P0/P1 confirmed — draft DORA notification prepared from template
+4. T+2h: Status page updated, affected clients emailed
+5. T+4h: DORA notification submitted to competent authority (ACPR for French banks)
+6. T+72h: Preliminary post-mortem published internally
+7. T+30 days: Final RCA + remediation plan submitted to authority
+
+**Post-mortem template fields:** timeline, root cause, affected tenants, verification count impacted, data integrity assessment, corrective actions, preventive measures, ARF/DORA compliance impact.
+
+### eIDAS Monitoring — Staying Current
+
+The ARF is a living document. Missing an update can invalidate our certification.
+
+| Source | Frequency | Owner agent | Action |
+|--------|-----------|-------------|--------|
+| EU Commission ARF releases (GitHub: eu-digital-identity-wallet/eudi-doc-architecture-and-reference-framework) | Weekly check | BA Agent | Diff new version vs. current, flag breaking changes |
+| ETSI standards updates (TS 119 461, EN 319 411) | Monthly | Security Agent | Review, assess impact on credential validation |
+| ANSSI Trusted List updates | Weekly | Compliance Agent | Pull new XML, update trusted issuer cache |
+| OpenID Foundation (OpenID4VP spec) | Per release | Architect Agent | Assess spec delta, schedule implementation sprint if needed |
+| EU Official Journal (eIDAS 2.0 implementing acts) | Weekly | BA Agent | Monitor for new delegated/implementing regulations |
+| DORA regulatory technical standards updates | Per ESMA/EBA release | Compliance Agent | Update contractual guarantees + evidence pack |
+
+**Re-certification triggers** (any of these = stop feature work, re-certify first):
+- ARF mandatory attribute list changes
+- OpenID4VP protocol version bump (draft → final or major draft revision)
+- New credential format mandated by Commission
+- ANSSI Trusted List schema change
+- ACPR issues new guidance on digital identity audit requirements
+
+---
+
+## Growth & Expansion
+
+### EU Member State Expansion
+
+| Country | National wallet | Trusted List authority | Timeline | Notes |
+|---------|----------------|----------------------|----------|-------|
+| **France** | France Identité (IN Groupe) | ANSSI | Phase 1 | First market — our home |
+| **Germany** | Bundesdruckerei / Authada | BSI | Phase 3 | Largest EU economy — high priority |
+| **Spain** | FNMT-RCM wallet | MINECO | Phase 3 | Strong digital ID adoption |
+| **Italy** | IPZS wallet | AgID | Phase 3 | Government-driven rollout |
+| **Netherlands** | Digid wallet | RDI | Phase 3 | Advanced digital infrastructure |
+| **Belgium** | Itsme | CCB | Scale | Strong fintech ecosystem |
+
+**Expansion checklist per country:**
+1. Register on national Trusted List (authority contact, documentation, timeline: 3–6 months)
+2. Validate national wallet interop (obtain test wallet + credentials from national authority)
+3. Legal review: any national implementing regulation beyond eIDAS 2.0 base
+4. Update Trusted Issuer cache with national issuers
+5. Localize dashboard + error messages
+6. Assign a country contact (sales/support) or partner with local SI
+
+### Cross-Border Flows
+
+**How it works out of the box:**
+
+OpenID4VP is protocol-agnostic to national borders. A French bank using our verifier can verify a German citizen's eIDAS 2.0 wallet credential without any configuration change, because:
+
+1. German wallet presents credentials signed by German issuer (Bundesdruckerei)
+2. Our verifier checks German issuer against **EU-level Trusted List** (all national lists federated into the European Trusted List)
+3. Verification succeeds — no per-country code needed
+
+**What we must maintain for cross-border:**
+- Pull all EU national Trusted Lists (automated daily sync from Commission's central list)
+- Validate issuer certificates against each national PKI
+- Handle national credential schemas (each country may have slightly different PID attribute names) — normalization layer maps them to common output schema
+
+**Cross-border use case example:**
+```
+French bank (client) → POST /v1/verifications (requested: family_name, given_name, birth_date)
+→ German user scans QR with German eIDAS 2.0 wallet
+→ German wallet presents eu.europa.ec.eudi.pid.1 credential
+→ Our verifier validates against German Trusted List entry
+→ Webhook: { verified: true, country: "DE", attributes: { family_name: "Müller", ... } }
+```
+
+### Attribute Marketplace — Beyond PID
+
+The eIDAS 2.0 ecosystem goes beyond the basic PID (identity document). **Electronic Attestations of Attributes (EAA)** are sector-specific credentials.
+
+| EAA type | Issuer type | Use case | Our role |
+|----------|------------|----------|----------|
+| **mDL** (mobile driving licence, ISO 18013-5) | National DMV | Age verification, car rental, KYC | Verify mDL + extract attributes |
+| **Professional qualification** (lawyer, doctor, engineer) | Professional bodies | Access to regulated services | Verify credential + issuer |
+| **Educational diploma** | Universities (Europass) | Employment, regulated profession access | Verify + map to ESCO skills |
+| **Social security number** | National social security bodies | Benefits, tax, cross-border employment | Verify + selective disclosure |
+| **Bank account ownership** (EBA pilot) | Banks | Open banking identity | Verify bank-issued EAA |
+| **Health insurance card** | National health funds | Cross-border healthcare access | Verify + extract coverage data |
+
+**Marketplace model:**
+- Each EAA type is a configurable "attribute pack" in the dashboard
+- Client selects which EAAs to request alongside PID
+- We handle the credential format diversity (SD-JWT VC, mDoc, JSON-LD VC)
+- EAA packs priced as add-on: +€X/mo per EAA type enabled
+
+**Revenue opportunity:** EAA verification commands premium pricing vs. basic PID. A bank verifying both identity + bank account ownership in one flow pays 2x vs. PID-only.
