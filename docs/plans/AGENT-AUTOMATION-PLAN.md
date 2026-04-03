@@ -124,11 +124,17 @@ Supervisor
 Agents active: BA, Architect, Security Analyst, Core Verifier Dev, API Gateway Dev, DevOps
 
 Gate criteria:
-- [ ] Fork deployed locally with Docker Compose + TLS
+- [ ] Fork deployed locally with Docker Compose + TLS (mkcert setup script included in repo)
 - [ ] Full OpenID4VP flow verified with reference wallet + issuer.eudiw.dev
 - [ ] Single-tenant REST API working (POST /verifications → QR → webhook)
 - [ ] Security Analyst signs off on signing key setup
 - [ ] ARF Conformance Tester passes basic flow tests
+- [ ] **Webhook URL validation:** block RFC1918 + link-local + loopback ranges (SSRF prevention — Security Analyst deliverable)
+- [ ] **Trusted List failover policy:** cache TTL = 72h; on refresh failure serve stale cache + PagerDuty alert; log verifications as "validated against stale list v{date}"
+- [ ] **Redis fail policy:** Bucket4j configured fail-open (no verifications blocked during Redis outage) with immediate alert; documented in runbook
+- [ ] **DB migrations:** Flyway configured; all schema changes via versioned migrations at `src/main/resources/db/migration/`
+- [ ] **Sandbox isolation:** `environment` ENUM (SANDBOX/PRODUCTION) on `tenants` + `api_keys` tables; sandbox tenants excluded from billing counters and ACPR audit export
+- [ ] **JWS algorithm allowlist:** verifier only accepts ES256/ES384; `alg: none` and RS256 explicitly rejected (Security Analyst deliverable)
 
 ### Phase 2 — SaaS Core (Weeks 5-10)
 
@@ -372,9 +378,13 @@ A fixed monthly platform fee (covers compliance docs, support, SLA) plus a per-v
 
 | Tier | Target | Platform fee | Per verification | Included verifications | Hosting |
 |---|---|---|---|---|---|
-| **Starter** | Fintechs, startups | €299/mo | €0.80 | 500/mo | Standard (AWS Paris) |
-| **Growth** | Mid-size banks, insurance | €1,499/mo | €0.40 | 5,000/mo | Standard |
-| **Scale** | Large banks, telecoms | €4,999/mo | €0.20 | 25,000/mo | Standard |
+> ⚠️ **Authoritative pricing source:** The Business Operations section below is the single source of truth for pricing. The table below is for positioning context only.
+
+| Tier | Target | Platform fee | Per verification | Included verifications | Hosting |
+|---|---|---|---|---|---|
+| **Starter** | Fintechs, startups | €149/mo | €0.20 | 1,000/mo | Standard (AWS Paris) |
+| **Growth** | Mid-size banks, insurance | €499/mo | €0.10 | 10,000/mo | Standard |
+| **Scale** | Large banks, telecoms | €1,499/mo | €0.05 | 100,000/mo | Standard |
 | **Sovereign** | Govt agencies, CAC40 banks | Custom | Custom | Custom | SecNumCloud |
 
 Overages billed at the tier's per-verification rate. Annual commitment = 15% discount.
@@ -499,6 +509,21 @@ Additionally: our stack is **Java 21 + Maven**. Every French bank's Java team ca
 
 **Published metric:** `X gCO₂eq per verification` — differentiator vs. Onfido/Jumio who don't publish this.
 
+### SLO Metrics (Prometheus — Monitoring Agent)
+
+The following metrics back the SLA numbers. Monitoring agent must define these on day 1:
+
+| Metric | Type | SLO it backs |
+|--------|------|-------------|
+| `verification_request_duration_seconds` | Histogram | p95 < 2s |
+| `verification_success_total` | Counter | Error rate alert (< 0.1%) |
+| `verification_failure_total` | Counter | Error rate alert |
+| `webhook_delivery_success_total` | Counter | Delivery SLO |
+| `webhook_delivery_failure_total` | Counter | Delivery failure alert |
+| `trusted_list_last_sync_timestamp` | Gauge | Alert if stale > 48h |
+| `audit_hmac_write_failure_total` | Counter | Critical alert — any value > 0 |
+| `tenant_quota_used_ratio` | Gauge | 80% quota warning email trigger |
+
 ### Operational SLA Requirements
 
 | Requirement | Standard (banks) | Sovereign (govt) |
@@ -536,12 +561,12 @@ Additionally: our stack is **Java 21 + Maven**. Every French bank's Java team ca
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|
-| CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | — | — |
+| CEO Review | `/plan-ceo-review` | Scope & strategy | 1 | ✅ CLEAR | 8 TODOs resolved: pricing reconciled, SSRF gate added, Trusted List failover, Flyway spec, sandbox isolation, SLO metrics, webhook replay, JWS allowlist |
 | Codex Review | `/codex review` | Independent 2nd opinion | 0 | — | — |
 | Eng Review | `/plan-eng-review` | Architecture & tests (required) | 0 | — | — |
 | Design Review | `/plan-design-review` | UI/UX gaps | 0 | — | — |
 
-**VERDICT:** autoplan complete — see Decision Audit Trail below.
+**VERDICT:** CEO Review CLEAR (HOLD SCOPE mode) — 3 critical gaps resolved (SSRF, Trusted List failover, pricing). Eng Review required before implementation begins.
 
 ---
 
@@ -555,7 +580,7 @@ Additionally: our stack is **Java 21 + Maven**. Every French bank's Java team ca
 | 2 | CEO | Dashboard design spec deferred to Phase 2 kickoff | Taste | P3 | Plan doc doesn't need full wireframes — Dashboard Dev agent owns that | Requiring full wireframes now |
 | 3 | CEO | Privacy enforcement flagged as explicit gate criterion | Mechanical | P1 | "No attributes stored" must be verified at DB schema level, not just stated | Leaving it as prose |
 | 4 | CEO | ARF weekly watch assigned to BA Agent | Mechanical | P2 | ARF is actively updated; drift without monitoring causes compliance failure | Manual / ad-hoc watch |
-| 5 | Design | Dashboard min viable = 4 screens (tenant list, verification log, result detail, API keys) | Taste | P5 | Explicit over vague — Dashboard Dev needs a target, not "admin UI" | Full design spec at plan stage |
+| 5 | Design | Dashboard min viable = 5 screens (tenant list, verification log, result detail, API keys, webhook replay) | Taste | P5 | Explicit over vague — Dashboard Dev needs a target, not "admin UI". Webhook replay added after CEO review. | Full design spec at plan stage |
 | 6 | Eng | Tenant isolation added as explicit Phase Gate 1 criterion | Mechanical | P1 | Multi-tenant SaaS — isolation failure is a critical security bug | Implicit assumption |
 | 7 | Eng | Webhook dispatcher scope: retry (3x), HMAC-SHA256, idempotency key | Mechanical | P1 | Missing these causes silent data loss and security issues for clients | Basic fire-and-forget webhook |
 | 8 | Eng | Privacy DB constraint: store result only, never raw VP token | Mechanical | P1+P4 | RGPD + brief's privacy-by-design promise — non-negotiable | Storing full VP for debugging |
@@ -669,10 +694,12 @@ CREATE TABLE tenants (
     slug            VARCHAR(63) UNIQUE NOT NULL,         -- used in logs, never in URLs
     name            VARCHAR(255) NOT NULL,
     plan            VARCHAR(32) NOT NULL DEFAULT 'starter',
+    environment     VARCHAR(16) NOT NULL DEFAULT 'PRODUCTION', -- SANDBOX | PRODUCTION
     monthly_quota   INTEGER NOT NULL DEFAULT 1000,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
     suspended_at    TIMESTAMPTZ
 );
+-- SANDBOX tenants: excluded from billing counters and ACPR audit log export
 
 -- API keys (hashed — never store plaintext)
 CREATE TABLE api_keys (
