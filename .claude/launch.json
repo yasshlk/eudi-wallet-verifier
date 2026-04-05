@@ -1,0 +1,56 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "API Gateway (Swagger — no DB)",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": [
+        "spring-boot:run",
+        "-pl", "api-gateway",
+        "-Dspring-boot.run.profiles=swagger",
+        "--no-transfer-progress"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "API Gateway (Full — requires Postgres + Redis)",
+      "runtimeExecutable": "mvn",
+      "runtimeArgs": [
+        "spring-boot:run",
+        "-pl", "api-gateway",
+        "--no-transfer-progress"
+      ],
+      "port": 8080
+    },
+    {
+      "name": "PostgreSQL (Docker)",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": [
+        "compose",
+        "-f", "infra/docker/docker-compose.yml",
+        "up", "postgres"
+      ],
+      "port": 5432
+    },
+    {
+      "name": "Redis (Docker)",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": [
+        "compose",
+        "-f", "infra/docker/docker-compose.yml",
+        "up", "redis"
+      ],
+      "port": 6379
+    },
+    {
+      "name": "Full Stack (Docker Compose)",
+      "runtimeExecutable": "docker",
+      "runtimeArgs": [
+        "compose",
+        "-f", "infra/docker/docker-compose.yml",
+        "up"
+      ],
+      "port": 8080
+    }
+  ]
+}
