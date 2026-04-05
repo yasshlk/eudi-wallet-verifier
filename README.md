@@ -1,77 +1,407 @@
 # EUDI Wallet Verifier
 
-B2B REST API for eIDAS 2.0 credential verification. Implements the [EU Commission Verifier Endpoint](https://github.com/eu-digital-identity-wallet) specification over OpenID4VP with SD-JWT VC and ISO 18013-5 mDoc support.
+## The Problem
+
+eIDAS 2.0 mandates that every EU citizen gets a Digital Identity Wallet by 2026. Banks, insurers, and regulated entities must **verify** credentials presented by these wallets — but the EU Commission only publishes a reference specification, not a turnkey verifier.
+
+Building a compliant verifier from scratch means implementing:
+- OpenID4VP presentation protocol with multiple response modes
+- Two incompatible credential formats (SD-JWT VC + ISO 18013-5 mDoc)
+- DCQL (Digital Credentials Query Language) evaluation
+- Trusted issuer chain validation across 27 member states
+- Tenant isolation, audit logging, and RGPD data minimization
+
+This project solves that. One API call, any EU wallet, any credential format.
+
+---
+
+## How It Works
+
+```
+┌──────────────┐     POST /ui/presentations      ┌───────────────────┐
+│              │ ──────────────────────────────►   │                   │
+│  Your App    │     ◄── transaction_id + QR/URI  │  EUDI Verifier    │
+│  (Relying    │                                  │  Endpoint         │
+│   Party)     │     GET  /{transactionId}        │                   │
+│              │ ──────────────────────────────►   │  ┌─────────────┐ │
+│              │     ◄── disclosed_claims / error  │  │verifier-core│ │
+└──────────────┘                                  │  │ SD-JWT + mDoc│ │
+                                                  │  └─────────────┘ │
+┌──────────────┐     OpenID4VP direct_post        │                   │
+│  EU Wallet   │ ──────────────────────────────►  │  PostgreSQL 16    │
+│  (Holder)    │     ◄── redirect                 │  Redis 7          │
+└──────────────┘                                  └───────────────────┘
+```
+
+**Flow:**
+1. Your app calls `POST /ui/presentations` with a DCQL query describing which credentials you need
+2. Verifier returns a `transaction_id` + either an inline authorization request (`by_value`) or a `request_uri` (`by_reference`)
+3. You show the QR code / deep link to the user's wallet
+4. The wallet posts the VP token directly to the verifier (`direct_post` / `direct_post.jwt`)
+5. Your app polls `GET /{transactionId}` to retrieve the verified disclosed claims
+
+Raw VP tokens are **never persisted** (RGPD Art. 25). Only the disclosed claim values are stored.
+
+---
 
 ## Tech Stack
 
-| Component | Version |
-|-----------|---------|
-| Java | 21 LTS |
-| Spring Boot | 3.4.1 |
-| PostgreSQL | 16 |
-| Redis | 7 |
-| Nimbus JOSE+JWT | 9.40 |
-| CBOR (upokecenter) | 4.5.6 |
-| Bucket4j | 0.12.10 |
-| Springdoc OpenAPI | 2.7.0 |
-| JaCoCo | 0.8.12 (80% gate) |
+| Component | Version | Role |
+|-----------|---------|------|
+| Java | 21 LTS | Sealed interfaces, records, pattern matching |
+| Spring Boot | 3.4.1 | REST API, security, actuator |
+| PostgreSQL | 16 | Sessions, results, audit log (RLS) |
+| Redis | 7 | Quota counters (INCR), rate limit state |
+| Nimbus JOSE+JWT | 9.40 | SD-JWT VC parsing, JWS verification |
+| CBOR (upokecenter) | 4.5.6 | mDoc / ISO 18013-5 decoding |
+| Bucket4j | 0.12.10 | Per-tenant rate limiting |
+| Flyway | (Boot managed) | Schema migrations V001-V008 |
+| JaCoCo | 0.8.12 | 80% coverage gate |
 
 ---
 
 ## Project Structure
 
 ```
-├── pom.xml                       Parent BOM (Spring Boot 3.4.1, Java 21)
+eudi-wallet/
+├── pom.xml                          Parent BOM (Spring Boot 3.4.1, Java 21)
 │
-├── verifier-core/                Pure Java — zero Spring dependency
+├── verifier-core/                   Pure Java library — zero Spring dependency
 │   ├── protocol/
-│   │   ├── VpTokenHandler<T>     Dispatch interface per credential format
-│   │   ├── VpTokenDispatcher     Format detection + routing
-│   │   ├── TrustedIssuerRegistry Interface for issuer trust lookup
-│   │   └── VpTokenParseException
+│   │   ├── VpTokenHandler<T>        Generic dispatch interface per credential format
+│   │   ├── VpTokenDispatcher        Format detection (~→SD-JWT, 0xa2→mDoc) + routing
+│   │   └── TrustedIssuerRegistry    Interface for issuer trust lookup
 │   ├── credential/
-│   │   ├── SdJwtVpHandler        SD-JWT VC: parse → algo check → sig → expiry → trust → disclosures
-│   │   └── MdocVpHandler         mDoc: CBOR decode → MSO → validity → trust → device auth
+│   │   ├── SdJwtVpHandler           SD-JWT: parse → algo check → sig → expiry → trust → disclosures
+│   │   └── MdocVpHandler            mDoc: CBOR decode → MSO → validity → trust → device auth
 │   ├── model/
-│   │   ├── VerificationRequest
-│   │   └── VerificationResult
+│   │   ├── VerificationRequest      Immutable request: nonce + tenantId
+│   │   └── VerificationResult       Immutable result: verified + disclosedClaims (never raw VP)
 │   └── cache/
-│       └── CaffeineTrustedIssuerRegistry   1000 entries, 72h TTL, 24h refresh, fail-open
+│       └── CaffeineTrustedIssuerRegistry
 │
-├── api-gateway/                  Spring Boot REST API
+├── api-gateway/                     Spring Boot REST API
 │   ├── controller/
 │   │   ├── PresentationController   /ui/presentations (v1 + v2), wallet response, events
 │   │   └── UtilityController        /utilities/validations/*, /utilities/process/*
-│   ├── model/                       20 DTOs + 8 enums (matches commission OpenAPI spec)
+│   ├── model/                       20 DTOs + 8 enums (matches EU Commission OpenAPI spec)
 │   ├── service/
 │   │   ├── PresentationService      Transaction lifecycle, tenant auth, quota
-│   │   ├── UtilityService           Standalone validation/processing
-│   │   └── QuotaService             Redis INCR monthly counters
+│   │   ├── UtilityService           Standalone validation/processing (no auth)
+│   │   └── QuotaService             Redis INCR monthly counters per tenant
 │   ├── security/
 │   │   ├── ApiKeyResolver           SHA-256 hash lookup, constant-time compare
-│   │   └── TenantContext            Tenant ID, plan, quota limit
+│   │   └── TenantContext            Record: tenantId, slug, plan, monthlyQuota
 │   ├── webhook/
-│   │   ├── WebhookDeliveryService   5-retry exponential backoff, HMAC-SHA256
+│   │   ├── WebhookDeliveryService   5-retry exponential backoff, HMAC-SHA256 signing
 │   │   └── WebhookUrlValidator      SSRF blocklist (RFC1918, loopback, link-local, metadata)
-│   ├── config/
-│   │   ├── OpenApiConfig            Swagger/OpenAPI metadata
-│   │   ├── SwaggerProfileConfig     Boots without DB/Redis for API doc browsing
-│   │   └── GlobalExceptionHandler
 │   └── resources/
 │       ├── application.yml
-│       ├── application-swagger.yml
-│       └── db/migration/            V001–V008 Flyway migrations
+│       ├── application-swagger.yml  Boots without DB/Redis for API doc browsing
+│       └── db/migration/            V001-V008 Flyway migrations
 │
-├── dashboard/                    React SPA (Phase 2 — stub)
+├── dashboard/                       React SPA (Phase 2)
 │
 └── infra/
     ├── docker/
-    │   ├── docker-compose.yml    Postgres 16 + Redis 7 + API Gateway
-    │   └── Dockerfile            Multi-stage (maven:3.9-temurin-21 → temurin:21-jre, ZGC)
-    ├── k8s/                      EKS eu-west-3 manifests (Phase 2)
-    ├── monitoring/               Prometheus + Grafana (Phase 2)
-    └── supervisor-v1.sh          Phase gate enforcer (6 checks)
+    │   ├── docker-compose.yml       Postgres 16 + Redis 7 + API Gateway
+    │   └── Dockerfile               Multi-stage build, ZGC, non-root user
+    └── supervisor-v1.sh             Phase gate enforcer (6 checks)
 ```
+
+---
+
+## API Reference
+
+Implements the [EU Commission Verifier Endpoint](https://github.com/eu-digital-identity-wallet) OpenAPI specification.
+
+### Verifier API — `/ui/presentations`
+
+All endpoints require `X-API-Key` header.
+
+#### `POST /ui/presentations` — Initialize Transaction (v1)
+
+Creates an OpenID4VP authorization request. Returns `by_value` (inline JWT) or `by_reference` (request_uri).
+
+**Request:**
+```json
+{
+  "dcql_query": {
+    "credentials": [
+      {
+        "id": "pid",
+        "format": "vc+sd-jwt",
+        "claims": [
+          { "path": ["given_name"] },
+          { "path": ["family_name"] },
+          { "path": ["birth_date"] }
+        ]
+      }
+    ]
+  },
+  "nonce": "a1b2c3d4-unique-nonce",
+  "jar_mode": "by_reference",
+  "response_mode": "direct_post",
+  "request_uri_method": "get",
+  "profile": "openid4vp"
+}
+```
+
+Required: `dcql_query`, `nonce`. Everything else optional.
+
+**Response (by_reference):**
+```json
+{
+  "transaction_id": "xK9mQ2...",
+  "client_id": "verifier-endpoint",
+  "request_uri": "/wallet/request.jwt/xK9mQ2...",
+  "request_uri_method": "get"
+}
+```
+
+Response header: `Transaction-Id: xK9mQ2...`
+
+#### `POST /ui/presentations/v2` — Initialize Transaction (v2)
+
+Same as v1 but adds `authorization_request_uri` for same-device wallet invocation.
+
+Additional response header: `Authorization-Request-Uri: openid4vp://...`
+
+#### `GET /ui/presentations/{transactionId}` — Get Wallet Response
+
+Returns one of:
+
+**Success** — wallet presented valid credentials:
+```json
+{
+  "vp_token": { ... }
+}
+```
+
+**Error** — wallet returned an error:
+```json
+{
+  "error": "access_denied",
+  "error_description": "User declined presentation"
+}
+```
+
+Query param: `response_code` (optional, for same-device flow).
+
+#### `GET /ui/presentations/{transactionId}/events` — Transaction Events
+
+```json
+{
+  "transaction_id": "xK9mQ2...",
+  "last_updated": "2026-04-05T14:30:00Z",
+  "events": [
+    { "type": "transaction_initialized", "timestamp": "...", "actor": "Verifier" },
+    { "type": "wallet_response_received", "timestamp": "...", "actor": "Wallet" }
+  ]
+}
+```
+
+### Utility API — `/utilities`
+
+No authentication required.
+
+| Method | Path | Input | Output |
+|--------|------|-------|--------|
+| `POST` | `/utilities/validations/msoMdoc/deviceResponse` | `device_response` (form) + optional `issuer_chain` | `MsoMdocDocument[]` or validation failure |
+| `POST` | `/utilities/validations/sdJwtVc` | `sd_jwt_vc` + `nonce` (form) + optional `issuer_chain` | Disclosed claims map or `SdJwtVcValidationError[]` |
+| `POST` | `/utilities/process/sdJwtVc` | `sd_jwt_vc` (form) | Disclosed claims map (no validation, disclosures only) |
+| `GET` | `/utilities/attestationClassifications` | — | Configured attestation classifications |
+
+### Swagger UI
+
+Browse the full API without running any infrastructure:
+
+```bash
+mvn spring-boot:run -pl api-gateway -Dspring-boot.run.profiles=swagger
+# http://localhost:8080/swagger-ui.html
+```
+
+The `swagger` profile disables DataSource, Hibernate, Flyway, Redis, and Bucket4j. Boots in ~1.3s.
+
+---
+
+## Database Schema
+
+8 Flyway migrations. Row-Level Security on session and result tables.
+
+### ERD
+
+```
+tenants
+├── id              UUID PK
+├── slug            VARCHAR(63) UNIQUE
+├── name            VARCHAR(255)
+├── plan            VARCHAR(32)        -- starter | growth | scale | enterprise
+├── monthly_quota   INTEGER            -- max verifications/month
+├── created_at      TIMESTAMPTZ
+└── suspended_at    TIMESTAMPTZ
+
+api_keys
+├── id              UUID PK
+├── tenant_id       UUID FK → tenants
+├── key_hash        CHAR(64)           -- SHA-256 hex, never plaintext
+├── key_prefix      VARCHAR(8)         -- first 8 chars for dashboard display
+├── label           VARCHAR(128)
+├── created_at      TIMESTAMPTZ
+└── revoked_at      TIMESTAMPTZ
+
+verification_sessions                   [RLS ENABLED]
+├── id                      UUID PK
+├── tenant_id               UUID FK → tenants
+├── nonce                   CHAR(43) UNIQUE  -- base64url(32 bytes), one-time use
+├── state                   VARCHAR(32)      -- pending | completed | expired | cancelled
+├── presentation_definition JSONB
+├── expires_at              TIMESTAMPTZ      -- now() + 5 minutes
+├── created_at              TIMESTAMPTZ
+└── completed_at            TIMESTAMPTZ
+
+verification_results                    [RLS ENABLED]
+├── id               UUID PK
+├── session_id       UUID FK → verification_sessions
+├── tenant_id        UUID FK → tenants
+├── verified         BOOLEAN
+├── failure_reason   VARCHAR(64)        -- CREDENTIAL_EXPIRED | ISSUER_NOT_TRUSTED | ...
+├── disclosed_claims JSONB              -- {credential_type, issuer, claims{}} — never raw VP
+├── issuer_did       TEXT
+├── credential_type  VARCHAR(128)
+└── created_at       TIMESTAMPTZ
+
+audit_log                               [APPEND-ONLY — no UPDATE/DELETE]
+├── id              BIGSERIAL PK
+├── tenant_id       UUID FK → tenants
+├── session_id      UUID FK → verification_sessions
+├── event_type      VARCHAR(64)
+├── actor           VARCHAR(128)
+├── ip_address      INET
+├── payload_hash    CHAR(64)            -- SHA-256 of event payload
+├── hmac_sig        CHAR(64)            -- HMAC-SHA256(row_data, audit_key) — tamper detection
+└── created_at      TIMESTAMPTZ
+
+webhook_deliveries
+├── id              UUID PK
+├── tenant_id       UUID FK → tenants
+├── session_id      UUID FK → verification_sessions
+├── endpoint_url    TEXT
+├── payload_hash    CHAR(64)            -- SHA-256 for idempotency
+├── attempt_number  SMALLINT
+├── http_status     SMALLINT
+├── delivered_at    TIMESTAMPTZ
+├── next_retry_at   TIMESTAMPTZ
+└── created_at      TIMESTAMPTZ
+
+quota_counters                          [Postgres mirror of Redis state]
+├── tenant_id       UUID FK → tenants   ── PK
+├── year_month      CHAR(7)             ── PK    -- 'YYYY-MM'
+├── count           BIGINT
+└── last_synced     TIMESTAMPTZ
+```
+
+### Tenant Isolation
+
+- **RLS policies** on `verification_sessions` and `verification_results`:
+  ```sql
+  CREATE POLICY tenant_isolation_sessions ON verification_sessions
+      USING (tenant_id = current_setting('app.current_tenant_id')::UUID);
+  ```
+- Tenant binding per request: `SET LOCAL app.current_tenant_id = '{uuid}'` via PgBouncer transaction mode
+- `audit_log`: app user has `INSERT + SELECT` only — no `UPDATE`, no `DELETE`
+
+### Migrations
+
+| Migration | Creates |
+|-----------|---------|
+| V001 | `tenants` — tenant registry with plan + quota |
+| V002 | `api_keys` — SHA-256 hashed keys, prefix for display |
+| V003 | `verification_sessions` — OpenID4VP lifecycle + RLS |
+| V004 | `verification_results` — disclosed claims only (RGPD) + RLS |
+| V005 | `audit_log` — append-only, HMAC tamper detection |
+| V006 | `webhook_deliveries` — retry tracking + idempotency |
+| V007 | `quota_counters` — Postgres mirror of Redis counters |
+| V008 | `eudi_app` role grants — audit_log restricted to INSERT+SELECT |
+
+---
+
+## Verification Engine
+
+### Format Detection
+
+`VpTokenDispatcher` routes tokens by inspecting the raw string:
+
+| Signal | Detected Format |
+|--------|----------------|
+| Contains `~` (tilde) | SD-JWT VC |
+| Starts with `o2` or `pA` (base64url of CBOR tags `0xa2`/`0xd2`) | mDoc ISO 18013-5 |
+| Default (contains dots) | SD-JWT VC |
+
+### SD-JWT VC Pipeline — `SdJwtVpHandler`
+
+Token format: `<Issuer-signed JWT>~<Disclosure 1>~<Disclosure 2>~[KB-JWT]`
+
+```
+1. Algorithm check     ES256 / ES384 only. Rejects alg:none, RS256, HS256.
+         │
+2. Signature verify    ECDSAVerifier with issuer's EC public key
+         │
+3. Expiry check        exp claim vs Instant.now()
+         │
+4. Issuer trust        Lookup in TrustedIssuerRegistry (Caffeine: 1000 entries, 72h TTL)
+         │
+5. Disclosure extract  base64url decode each tilde-delimited disclosure → [salt, name, value]
+         │
+   ✓ VerificationResult.success(sessionId, tenantId, DisclosedClaims)
+```
+
+### mDoc Pipeline — `MdocVpHandler`
+
+```
+1. CBOR decode         Base64url → CBORObject.DecodeFromBytes
+         │
+2. MSO verify          COSE_Sign1 signature on Mobile Security Object
+         │
+3. ValidityInfo        Check signed/validFrom/validUntil
+         │
+4. Issuer trust        X5C chain validation against Trusted List
+         │
+5. DocType match       Verify docType matches requested document type
+         │
+6. Device auth         MAC or ECDSA proving device possession
+         │
+7. Namespace extract   issuerSigned.nameSpaces[docType] → elementIdentifier:elementValue
+         │
+   ✓ VerificationResult.success(sessionId, tenantId, DisclosedClaims)
+```
+
+---
+
+## Security
+
+| Constraint | Implementation |
+|------------|----------------|
+| **JWS allowlist** | `Set.of(ES256, ES384)` — `alg:none` rejected at parse, RS256 at algo check |
+| **API key hashing** | SHA-256 hex stored in DB. Plaintext never persisted. Constant-time lookup. |
+| **Tenant isolation** | PostgreSQL RLS policies + `SET LOCAL app.current_tenant_id` per request |
+| **SSRF blocklist** | RFC1918 (10.x, 172.16-31.x, 192.168.x), loopback (127.x), link-local (169.254.x), non-HTTPS |
+| **Webhook integrity** | `X-EUDI-Signature: t={ts},v1={hmac}` — HMAC-SHA256, 300s replay window |
+| **Data minimization** | Raw VP tokens never persisted. Only `{credential_type, issuer, claims{}}` stored. (RGPD Art. 25) |
+| **Audit immutability** | `eudi_app` role: INSERT+SELECT only on `audit_log`. HMAC-SHA256 per row for tamper detection. |
+| **Quota enforcement** | Redis INCR atomic counter. 80% warning threshold. Synced to Postgres every 5 min. |
+
+### Webhook Retry Schedule
+
+| Attempt | Delay |
+|---------|-------|
+| 1 | Immediate |
+| 2 | 30 seconds |
+| 3 | 5 minutes |
+| 4 | 30 minutes |
+| 5 | 2 hours → PERMANENTLY FAILED |
+
+Signature: `HMAC-SHA256(secret, timestamp + "." + body)` — reject if `|now - t| > 300s`.
 
 ---
 
@@ -102,156 +432,26 @@ mvn install -pl verifier-core -q                     # install core to local .m2
 mvn spring-boot:run -pl api-gateway                  # start on :8080
 ```
 
-Flyway runs V001–V008 automatically on startup.
+Flyway runs V001-V008 automatically on startup.
 
-### Swagger UI (no DB required)
+### Docker (full stack)
 
 ```bash
-mvn spring-boot:run -pl api-gateway -Dspring-boot.run.profiles=swagger
-# → http://localhost:8080/swagger-ui.html
+docker compose -f infra/docker/docker-compose.yml up
 ```
+
+Multi-stage image: `maven:3.9.6-eclipse-temurin-21-alpine` → `eclipse-temurin:21-jre-alpine`. Non-root user. ZGC. 75% RAM.
 
 ### Environment Variables
 
 | Variable | Default | Required |
 |----------|---------|----------|
-| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/eudi_verifier` | For full mode |
-| `DATABASE_USER` | `eudi` | For full mode |
-| `DATABASE_PASSWORD` | `eudi` | For full mode |
-| `REDIS_HOST` | `localhost` | For full mode |
-| `REDIS_PORT` | `6379` | For full mode |
+| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/eudi_verifier` | Full mode |
+| `DATABASE_USER` | `eudi` | Full mode |
+| `DATABASE_PASSWORD` | `eudi` | Full mode |
+| `REDIS_HOST` | `localhost` | Full mode |
+| `REDIS_PORT` | `6379` | Full mode |
 | `SPRING_PROFILES_ACTIVE` | — | Set `swagger` for docs-only mode |
-
----
-
-## API Endpoints
-
-Matches the [official EU Commission Verifier Endpoint OpenAPI spec](https://github.com/eu-digital-identity-wallet).
-
-### Verifier API (`/ui/presentations`)
-
-| Method | Path | Operation |
-|--------|------|-----------|
-| `POST` | `/ui/presentations` | Initialize transaction (v1) — returns `TransactionByValue` or `TransactionByReference` |
-| `POST` | `/ui/presentations/v2` | Initialize transaction (v2) — adds `authorization_request_uri` for same-device flow |
-| `GET` | `/ui/presentations/{transactionId}` | Get wallet response — returns `VpTokenWalletResponse` or `ErrorWalletResponse` |
-| `GET` | `/ui/presentations/{transactionId}/events` | Get transaction event log |
-
-All require `X-API-Key` header.
-
-### Utility API (`/utilities`)
-
-| Method | Path | Operation |
-|--------|------|-----------|
-| `POST` | `/utilities/validations/msoMdoc/deviceResponse` | Validate MSO MDoc DeviceResponse (form-urlencoded) |
-| `POST` | `/utilities/validations/sdJwtVc` | Validate SD-JWT VC with nonce + optional issuer chain |
-| `POST` | `/utilities/process/sdJwtVc` | Process SD-JWT VC payload (disclosures only, no validation) |
-| `GET` | `/utilities/attestationClassifications` | Get configured attestation classifications |
-
-No auth required.
-
-### Key Request/Response Shapes
-
-**InitTransaction** (POST body):
-
-```json
-{
-  "dcql_query": { "credentials": [...] },
-  "nonce": "uuid",
-  "jar_mode": "by_value | by_reference",
-  "response_mode": "direct_post | direct_post.jwt",
-  "request_uri_method": "get | post | post_get",
-  "profile": "openid4vp | haip",
-  "wallet_response_redirect_uri_template": "https://...",
-  "transaction_data": [{ "type": "...", "credential_ids": [...] }],
-  "issuer_chain": "-----BEGIN CERTIFICATE-----\n..."
-}
-```
-
-Required fields: `dcql_query`, `nonce`.
-
-**TransactionByReference** (response):
-
-```json
-{
-  "transaction_id": "...",
-  "client_id": "...",
-  "request_uri": "/wallet/request.jwt/...",
-  "request_uri_method": "get"
-}
-```
-
----
-
-## Database Schema
-
-8 Flyway migrations. RLS enabled on session/result tables.
-
-```
-tenants (PK: id UUID)
- ├── name, plan, monthly_quota, created_at
- │
- ├──< api_keys (FK: tenant_id)
- │     key_hash (SHA-256), prefix, revoked_at
- │
- ├──< verification_sessions (FK: tenant_id) [RLS]
- │     transaction_id, state, nonce, dcql_query (JSONB), jar_mode, expires_at
- │     │
- │     ├──< verification_results (FK: session_id) [RLS]
- │     │     verified, format, disclosed_claims (JSONB), failure_reason
- │     │
- │     └──< webhook_deliveries (FK: session_id)
- │           url, attempt, status_code, next_retry_at
- │
- ├──< audit_log [RLS, append-only]
- │     action, resource_type, detail (JSONB)
- │     App user: INSERT + SELECT only (no UPDATE/DELETE)
- │
- └──< quota_counters (FK: tenant_id)
-       year_month, count, limit
-```
-
-**RLS policies**: `tenant_isolation_sessions`, `tenant_isolation_results`
-**Tenant binding**: `SET LOCAL app.current_tenant_id = '{uuid}'` per request via PgBouncer transaction mode.
-
----
-
-## Verification Engine
-
-Format detection in `VpTokenDispatcher`:
-
-| Signal | Format |
-|--------|--------|
-| Contains `~` (tilde) | SD-JWT VC |
-| Starts with `0xa2` or `0xd2` (CBOR tag) | mDoc ISO 18013-5 |
-
-### SD-JWT VC Pipeline (`SdJwtVpHandler`)
-
-1. **Algorithm check** — ES256 / ES384 only. Rejects `alg:none` at parse, RS256 at algo check.
-2. **Signature verify** — ECDSAVerifier with issuer's public key
-3. **Expiry check** — `exp` claim vs current time
-4. **Issuer trust** — Lookup in `TrustedIssuerRegistry` (Caffeine-backed)
-5. **Disclosure extraction** — Decode tilde-delimited selective disclosures
-
-### mDoc Pipeline (`MdocVpHandler`)
-
-1. **CBOR decode** — Parse DeviceResponse
-2. **MSO verify** — COSE_Sign1 signature on Mobile Security Object
-3. **ValidityInfo** — Check not expired
-4. **Issuer trust** — X5C chain validation against trusted list
-5. **DocType match** — Verify document type matches request
-6. **Device auth** — MAC or ECDSA proving device possession
-
-### Security Constraints
-
-| Constraint | Enforcement |
-|------------|-------------|
-| JWS allowlist | ES256 + ES384 only |
-| SSRF blocklist | RFC1918, 127.x, 169.254.x, localhost, non-HTTPS |
-| Webhook integrity | HMAC-SHA256: `X-EUDI-Signature: t={ts},v1={hmac}`, 300s replay window |
-| Data minimization | Raw VP tokens never persisted (RGPD Art. 25) |
-| Tenant isolation | PostgreSQL RLS + API key → tenant_id binding |
-| Audit immutability | App user cannot UPDATE or DELETE audit_log rows |
 
 ---
 
@@ -263,29 +463,33 @@ Format detection in `VpTokenDispatcher`:
 mvn verify -pl verifier-core,api-gateway -am
 ```
 
-### Phase Gate (6 checks)
+### Phase Gate — 6 Checks
 
 ```bash
 bash infra/supervisor-v1.sh
 ```
 
-| Gate | Check |
-|------|-------|
-| 0 | Maven build succeeds |
-| 1 | JaCoCo line coverage ≥ 80% on verifier-core |
-| 2 | `TenantIsolationTest` passes |
-| 3 | `WebhookSsrfBlocklistTest` passes |
-| 4 | `JwsAlgorithmAllowlistTest` passes |
-| 5 | `ArfConformanceSmokeTest` passes |
+```
+╔══════════════════════════════════════════════════════════╗
+║  EUDI Verifier — Phase Gate Supervisor v1                ║
+╚══════════════════════════════════════════════════════════╝
+
+Gate 0 — Maven build (compile + test)
+Gate 1 — JaCoCo coverage >= 80% (verifier-core)
+Gate 2 — TenantIsolationTest (multi-tenant data isolation)
+Gate 3 — WebhookSsrfBlocklistTest (SSRF prevention)
+Gate 4 — JwsAlgorithmAllowlistTest (ES256/ES384 only)
+Gate 5 — ArfConformanceSmokeTest (SD-JWT + mDoc flows)
+```
 
 ### Key Test Classes
 
-| Test | Module | What It Covers |
-|------|--------|----------------|
+| Test | Module | Verifies |
+|------|--------|----------|
 | `ArfConformanceSmokeTest` | verifier-core | SD-JWT happy path, expired, untrusted issuer, wrong key, unsupported format, disclosed claims shape |
 | `JwsAlgorithmAllowlistTest` | verifier-core | ES256 accepted, ES384 accepted, RS256 rejected, alg:none rejected |
-| `TenantIsolationTest` | api-gateway | Unknown key rejected, cross-tenant access returns empty, null/revoked key rejected, quota enforced |
-| `WebhookSsrfBlocklistTest` | api-gateway | 13 blocked URL patterns + parameterized test across all RFC1918 ranges |
+| `TenantIsolationTest` | api-gateway | Unknown key rejected, cross-tenant access blocked, null/revoked key rejected, quota enforced |
+| `WebhookSsrfBlocklistTest` | api-gateway | 13 blocked URL patterns, parameterized test across all RFC1918 ranges |
 
 ---
 
@@ -293,7 +497,7 @@ bash infra/supervisor-v1.sh
 
 GitHub Actions (`.github/workflows/ci.yml`):
 
-```
+```yaml
 trigger: push to main, pull requests
 services: postgres:16 + redis:7
 steps:
@@ -303,43 +507,10 @@ steps:
 
 ---
 
-## Docker
+## Roadmap
 
-### Development
-
-```bash
-docker compose -f infra/docker/docker-compose.yml up
-```
-
-Starts postgres + redis + api-gateway. API available at `:8080`.
-
-### Production Image
-
-```dockerfile
-# Build stage: maven:3.9.6-eclipse-temurin-21-alpine
-# Runtime: eclipse-temurin:21-jre-alpine
-# JVM flags: -XX:+UseZGC -XX:MaxRAMPercentage=75
-# Port: 8080
-```
-
----
-
-## Module Ownership
-
-| Module | Owner | Others |
-|--------|-------|--------|
-| `verifier-core/` | core-verifier-dev | Read-only |
-| `api-gateway/` | api-gateway-dev | Read-only |
-| `dashboard/` | dashboard-dev | Read-only |
-| `infra/` | devops + monitoring | Read-only |
-| `docs/reports/` | Test agents | Each owns their file |
-
----
-
-## Phases
-
-| Version | Phase | Status |
-|---------|-------|--------|
-| `v0.1.0-mvp` | Core: Commission-compliant API, SD-JWT + mDoc, multi-tenant, webhooks, phase gate | **Current** |
-| `v0.2.0-saas-core` | Dashboard (5 screens), Prometheus/Grafana, K8s, DORA pack, pen test | Next |
-| `v1.0.0` | Production GA: full ARF conformance, sovereign option, SLA | Planned |
+| Version | Status | Scope |
+|---------|--------|-------|
+| `v0.1.0-mvp` | **Current** | Commission-compliant API, SD-JWT + mDoc, multi-tenant RLS, webhooks, phase gate |
+| `v0.2.0-saas-core` | Next | Dashboard (5 screens), Prometheus/Grafana, K8s EKS, DORA evidence pack |
+| `v1.0.0` | Planned | Production GA, full ARF conformance suite, sovereign hosting option |
