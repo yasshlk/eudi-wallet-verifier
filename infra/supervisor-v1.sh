@@ -9,8 +9,8 @@ PASS=0
 FAIL=0
 FAILURES=()
 
-log_pass() { echo "  ✅ PASS: $1"; ((PASS++)); }
-log_fail() { echo "  ❌ FAIL: $1"; ((FAIL++)); FAILURES+=("$1"); }
+log_pass() { echo "  ✅ PASS: $1"; PASS=$((PASS + 1)); }
+log_fail() { echo "  ❌ FAIL: $1"; FAIL=$((FAIL + 1)); FAILURES+=("$1"); }
 
 echo ""
 echo "╔══════════════════════════════════════════════════════════╗"
@@ -21,9 +21,14 @@ echo ""
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
+# Resolve mvn — support local install on macOS
+MVN="${MVN:-$(command -v mvn 2>/dev/null || echo /opt/homebrew/bin/mvn)}"
+
 # ─── Gate 0: Maven build ──────────────────────────────────────
 echo "Gate 0 — Maven build (compile + test)"
-if mvn verify -pl verifier-core,api-gateway -am --no-transfer-progress -q 2>/dev/null; then
+if "$MVN" verify -pl verifier-core,api-gateway -am --no-transfer-progress -q \
+    -Dlogging.level.root=OFF -Dorg.slf4j.simpleLogger.log.ROOT=off \
+    >/dev/null 2>&1; then
     log_pass "Maven build: verifier-core + api-gateway"
 else
     log_fail "Maven build failed — check mvn verify output"
@@ -34,19 +39,25 @@ echo ""
 echo "Gate 1 — JaCoCo coverage ≥ 80% (verifier-core)"
 JACOCO_XML="verifier-core/target/site/jacoco/jacoco.xml"
 if [ -f "$JACOCO_XML" ]; then
-    # Extract line coverage ratio
-    COVERED=$(grep -oP 'type="LINE".*?covered="\K[0-9]+' "$JACOCO_XML" | head -1 || echo 0)
-    MISSED=$(grep -oP 'type="LINE".*?missed="\K[0-9]+' "$JACOCO_XML" | head -1 || echo 1)
-    TOTAL=$((COVERED + MISSED))
-    if [ "$TOTAL" -gt 0 ]; then
-        RATIO=$(echo "scale=2; $COVERED * 100 / $TOTAL" | bc)
-        if (( $(echo "$RATIO >= 80" | bc -l) )); then
-            log_pass "JaCoCo line coverage: ${RATIO}%"
-        else
-            log_fail "JaCoCo line coverage ${RATIO}% < 80% required"
-        fi
+    # Parse report-level LINE counter with Python (portable, no grep -P dependency)
+    COVERAGE_RESULT=$(python3 - "$JACOCO_XML" <<'PYEOF'
+import sys, xml.etree.ElementTree as ET
+tree = ET.parse(sys.argv[1])
+for c in tree.getroot().findall('counter'):
+    if c.get('type') == 'LINE':
+        covered = int(c.get('covered', 0))
+        missed  = int(c.get('missed', 0))
+        total   = covered + missed
+        ratio   = covered * 100 / total if total > 0 else 0
+        print(f"{ratio:.1f}")
+        sys.exit(0)
+print("0")
+PYEOF
+    )
+    if [ -n "$COVERAGE_RESULT" ] && awk "BEGIN{exit !($COVERAGE_RESULT >= 80)}"; then
+        log_pass "JaCoCo line coverage: ${COVERAGE_RESULT}%"
     else
-        log_fail "JaCoCo report found but no LINE counters"
+        log_fail "JaCoCo line coverage ${COVERAGE_RESULT}% < 80% required"
     fi
 else
     log_fail "JaCoCo report missing: run mvn verify first"
@@ -55,7 +66,7 @@ fi
 # ─── Gate 2: TenantIsolationTest ─────────────────────────────
 echo ""
 echo "Gate 2 — TenantIsolationTest (multi-tenant data isolation)"
-if mvn test -pl api-gateway -Dtest=TenantIsolationTest --no-transfer-progress -q 2>/dev/null; then
+if "$MVN" test -pl api-gateway -Dtest=TenantIsolationTest --no-transfer-progress -q >/dev/null 2>&1; then
     log_pass "TenantIsolationTest: tenant data isolation verified"
 else
     log_fail "TenantIsolationTest FAILED — cross-tenant data leak possible"
@@ -64,7 +75,7 @@ fi
 # ─── Gate 3: WebhookSsrfBlocklistTest ────────────────────────
 echo ""
 echo "Gate 3 — WebhookSsrfBlocklistTest (SSRF prevention)"
-if mvn test -pl api-gateway -Dtest=WebhookSsrfBlocklistTest --no-transfer-progress -q 2>/dev/null; then
+if "$MVN" test -pl api-gateway -Dtest=WebhookSsrfBlocklistTest --no-transfer-progress -q >/dev/null 2>&1; then
     log_pass "WebhookSsrfBlocklistTest: RFC1918 + loopback + metadata blocked"
 else
     log_fail "WebhookSsrfBlocklistTest FAILED — SSRF vulnerability present"
@@ -73,7 +84,7 @@ fi
 # ─── Gate 4: JwsAlgorithmAllowlistTest ───────────────────────
 echo ""
 echo "Gate 4 — JwsAlgorithmAllowlistTest (ES256/ES384 only)"
-if mvn test -pl verifier-core -Dtest=JwsAlgorithmAllowlistTest --no-transfer-progress -q 2>/dev/null; then
+if "$MVN" test -pl verifier-core -Dtest=JwsAlgorithmAllowlistTest --no-transfer-progress -q >/dev/null 2>&1; then
     log_pass "JwsAlgorithmAllowlistTest: alg:none and RS256 rejected"
 else
     log_fail "JwsAlgorithmAllowlistTest FAILED — dangerous algorithm accepted"
@@ -82,7 +93,7 @@ fi
 # ─── Gate 5: ArfConformanceSmokeTest ─────────────────────────
 echo ""
 echo "Gate 5 — ArfConformanceSmokeTest (SD-JWT + mDoc basic flows)"
-if mvn test -pl verifier-core -Dtest=ArfConformanceSmokeTest --no-transfer-progress -q 2>/dev/null; then
+if "$MVN" test -pl verifier-core -Dtest=ArfConformanceSmokeTest --no-transfer-progress -q >/dev/null 2>&1; then
     log_pass "ArfConformanceSmokeTest: SD-JWT and mDoc basic verification passes"
 else
     log_fail "ArfConformanceSmokeTest FAILED — ARF conformance broken"
