@@ -51,6 +51,11 @@ public class SdJwtVpHandler implements VpTokenHandler<SdJwtVpHandler.SdJwtVpToke
     }
 
     @Override
+    public String supportedMediaType() {
+        return "application/sd-jwt";
+    }
+
+    @Override
     public SdJwtVpToken parse(String rawVpToken) throws VpTokenParseException {
         String[] parts = rawVpToken.split("~");
         if (parts.length < 1) {

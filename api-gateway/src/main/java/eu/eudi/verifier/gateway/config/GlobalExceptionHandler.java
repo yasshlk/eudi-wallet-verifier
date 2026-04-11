@@ -1,6 +1,8 @@
 package eu.eudi.verifier.gateway.config;
 
 import eu.eudi.verifier.gateway.service.QuotaExceededException;
+import eu.eudi.verifier.gateway.service.SessionExpiredException;
+import eu.eudi.verifier.gateway.service.SessionNotFoundException;
 import eu.eudi.verifier.gateway.service.UnauthorizedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,6 +28,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(QuotaExceededException.class)
     public ResponseEntity<Map<String, Object>> handleQuotaExceeded(QuotaExceededException ex) {
         return errorResponse(HttpStatus.TOO_MANY_REQUESTS, "TENANT_QUOTA_EXCEEDED", ex.getMessage());
+    }
+
+    @ExceptionHandler(SessionNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleSessionNotFound(SessionNotFoundException ex) {
+        return errorResponse(HttpStatus.NOT_FOUND, "SESSION_NOT_FOUND", ex.getMessage());
+    }
+
+    @ExceptionHandler(SessionExpiredException.class)
+    public ResponseEntity<Map<String, Object>> handleSessionExpired(SessionExpiredException ex) {
+        return errorResponse(HttpStatus.GONE, "SESSION_EXPIRED", ex.getMessage());
     }
 
     @ExceptionHandler(Exception.class)

@@ -28,6 +28,11 @@ public class MdocVpHandler implements VpTokenHandler<MdocVpHandler.MdocVpToken> 
     }
 
     @Override
+    public String supportedMediaType() {
+        return "application/mdoc";
+    }
+
+    @Override
     public MdocVpToken parse(String rawVpToken) throws VpTokenParseException {
         try {
             byte[] cborBytes = Base64.getUrlDecoder().decode(rawVpToken);

@@ -7,4 +7,11 @@ package eu.eudi.verifier.core.protocol;
 public interface TrustedIssuerRegistry {
     boolean isTrusted(String issuerDid);
     boolean isWalletCertified(String walletAttestation);
+
+    /**
+     * Load trusted issuers from the given Trust List URL.
+     * Returns the number of issuers loaded.
+     * Implementations must keep stale cache on fetch failure (fail-open).
+     */
+    int loadFrom(java.net.URL trustListUrl);
 }
