@@ -18,6 +18,13 @@ public interface VpTokenHandler<T> {
     CredentialFormat supportedFormat();
 
     /**
+     * Returns the HTTP Content-Type media type this handler supports.
+     * Used as the primary format detection signal when available.
+     * Example: "application/sd-jwt" or "application/mdoc"
+     */
+    String supportedMediaType();
+
+    /**
      * Parse the raw VP token string into a typed representation.
      * Throws VpTokenParseException if the token cannot be parsed.
      */

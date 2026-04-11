@@ -48,6 +48,12 @@ management:
 
 eudi:
   verifier:
+    client-id: ${VERIFIER_CLIENT_ID:https://verifier.eudi.example.eu}
+    signing-key-path: ${VERIFIER_SIGNING_KEY_PATH:/etc/eudi/signing-key.pem}
+    base-url: ${VERIFIER_BASE_URL:http://localhost:8080}
+    audit-key: ${VERIFIER_AUDIT_KEY:dev-audit-key-change-in-production}
+    trust-list-url: ${TRUST_LIST_URL:https://lotl.france-identite.gouv.fr/lotl.json}
+    trust-list-refresh-rate-ms: ${TRUST_LIST_REFRESH_RATE_MS:21600000}
     webhook:
       timeout-seconds: 10
       max-retries: 5

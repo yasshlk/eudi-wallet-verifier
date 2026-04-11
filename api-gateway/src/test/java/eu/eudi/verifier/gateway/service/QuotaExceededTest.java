@@ -1,5 +1,9 @@
 package eu.eudi.verifier.gateway.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import eu.eudi.verifier.core.protocol.VpTokenDispatcher;
+import eu.eudi.verifier.gateway.config.SigningKeyProvider;
+import eu.eudi.verifier.gateway.config.VerifierProperties;
 import eu.eudi.verifier.gateway.model.InitTransaction;
 import eu.eudi.verifier.gateway.security.ApiKeyResolver;
 import eu.eudi.verifier.gateway.security.TenantContext;
@@ -9,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.util.Map;
 import java.util.List;
@@ -169,8 +174,15 @@ class QuotaExceededTest {
         doThrow(new QuotaExceededException("Monthly quota of 1000 verifications exceeded"))
             .when(quotaServiceStrict).checkAndIncrement("quota-tenant");
 
+        var props = mock(VerifierProperties.class);
+        when(props.clientId()).thenReturn("https://verifier.test");
+        when(props.baseUrl()).thenReturn("http://localhost:8080");
+        when(props.auditKey()).thenReturn("test-audit-key");
+
         var presentationService = new eu.eudi.verifier.gateway.service.PresentationService(
-            apiKeyResolver, quotaServiceStrict, new SimpleMeterRegistry()
+            apiKeyResolver, quotaServiceStrict, new SimpleMeterRegistry(),
+            props, mock(SigningKeyProvider.class), mock(JdbcTemplate.class),
+            new ObjectMapper(), mock(VpTokenDispatcher.class)
         );
 
         var ex = assertThrows(QuotaExceededException.class, () ->
