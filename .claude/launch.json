@@ -43,6 +43,13 @@
       "port": 6379
     },
     {
+      "name": "Dashboard",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "cwd": "dashboard/src/main/frontend",
+      "port": 3000
+    },
+    {
       "name": "Full Stack (Docker Compose)",
       "runtimeExecutable": "docker",
       "runtimeArgs": [
