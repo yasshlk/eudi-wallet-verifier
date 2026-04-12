@@ -4,6 +4,7 @@ import com.stripe.exception.SignatureVerificationException;
 import com.stripe.model.*;
 import com.stripe.net.Webhook;
 import eu.eudi.verifier.gateway.config.VerifierProperties;
+import eu.eudi.verifier.gateway.service.BrevoEmailService;
 import eu.eudi.verifier.gateway.service.StripeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,14 +28,17 @@ public class StripeWebhookController {
     private final VerifierProperties properties;
     private final JdbcTemplate jdbc;
     private final StripeService stripeService;
+    private final BrevoEmailService brevoEmailService;
 
     public StripeWebhookController(
             VerifierProperties properties,
             JdbcTemplate jdbc,
-            StripeService stripeService) {
+            StripeService stripeService,
+            BrevoEmailService brevoEmailService) {
         this.properties = properties;
         this.jdbc = jdbc;
         this.stripeService = stripeService;
+        this.brevoEmailService = brevoEmailService;
     }
 
     @PostMapping("/webhook")
@@ -144,6 +148,25 @@ public class StripeWebhookController {
             """, customerId);
         log.warn("Payment failed — tenant suspended: customer={} invoice={}",
             customerId, invoice.getId());
+
+        // Send payment-failed notification email (async, non-blocking)
+        try {
+            var rows = jdbc.queryForList("""
+                SELECT email, name, plan_name FROM tenants
+                WHERE stripe_customer_id = ?
+                """, customerId);
+            if (!rows.isEmpty()) {
+                var row = rows.get(0);
+                String email    = row.get("email") != null ? row.get("email").toString() : null;
+                String name     = row.get("name") != null ? row.get("name").toString() : "";
+                String planName = row.get("plan_name") != null ? row.get("plan_name").toString() : "starter";
+                if (email != null && !email.isBlank()) {
+                    brevoEmailService.sendPaymentFailedEmail(email, name, planName);
+                }
+            }
+        } catch (Exception ex) {
+            log.error("Failed to send payment-failed email: customer={}: {}", customerId, ex.getMessage());
+        }
     }
 
     private void handleInvoiceFinalized(Invoice invoice) {

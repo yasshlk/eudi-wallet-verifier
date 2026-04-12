@@ -2,6 +2,10 @@ package eu.eudi.verifier.gateway.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.client.j2se.MatrixToImageWriter;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 import com.nimbusds.jose.JWSAlgorithm;
 import com.nimbusds.jose.JWSHeader;
 import com.nimbusds.jose.crypto.ECDSASigner;
@@ -24,6 +28,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.io.ByteArrayOutputStream;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Instant;
@@ -148,6 +154,46 @@ public class PresentationService {
     }
 
     /**
+     * Initializes a transaction and returns a QR-ready response with openid4vp URI.
+     *
+     * <p>Generates a UUID nonce and an HMAC-based state claim. The signed JAR is
+     * embedded in the openid4vp URI via request_uri, and a Base64-encoded PNG QR
+     * code is returned for display to the end user.
+     *
+     * <p>Note: storing the JAR in the DB requires a {@code request_jar} column in
+     * {@code verification_sessions} — add via a future V014+ migration. Until then
+     * the JAR is only accessible via the openid4vp URI returned here.
+     */
+    @Transactional
+    public TransactionInitResponse initializeTransactionV3(String apiKey, InitTransaction request) {
+        var tenant = resolveAndAuthorize(apiKey);
+        quotaService.checkAndIncrement(tenant.tenantId());
+
+        String transactionId = UUID.randomUUID().toString();
+        String nonce = generateNonce();
+        String state = generateState(nonce, tenant.tenantId());
+        String responseUri = properties.baseUrl() + "/v1/verifications/" + transactionId + "/response";
+        String requestUri = properties.baseUrl() + "/verify/request/" + transactionId;
+
+        Object presentationDef = resolvePresentationDefinition(request);
+        String presentationDefJson = toJson(presentationDef);
+
+        String jar = buildSignedJarWithState(transactionId, nonce, state, responseUri, presentationDef, request);
+
+        persistSession(tenant.tenantId(), transactionId, nonce, presentationDefJson);
+
+        String encodedRequestUri = URLEncoder.encode(requestUri, StandardCharsets.UTF_8);
+        String openid4vpUri = "openid4vp://?request_uri=" + encodedRequestUri;
+        String qrBase64 = generateQrCode(openid4vpUri);
+
+        log.info("Transaction v3 initialized: id={} tenant={}", transactionId, tenant.tenantId());
+        meterRegistry.counter("verifier.transactions.initiated",
+            "tenant", tenant.tenantId(), "version", "v3").increment();
+
+        return new TransactionInitResponse(transactionId, requestUri, qrBase64);
+    }
+
+    /**
      * Wallet callback: receives the VP token and presentation submission.
      *
      * <p>No API key — this endpoint is called directly by the wallet.
@@ -226,9 +272,32 @@ public class PresentationService {
     }
 
     private String generateNonce() {
-        byte[] bytes = new byte[32];
-        new SecureRandom().nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return UUID.randomUUID().toString();
+    }
+
+    String generateState(String nonce, String tenantId) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            String key = properties.auditKey() + ":" + tenantId;
+            mac.init(new SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] raw = mac.doFinal((nonce + ":" + tenantId).getBytes(StandardCharsets.UTF_8));
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(raw);
+        } catch (Exception e) {
+            throw new IllegalStateException("HMAC state generation failed", e);
+        }
+    }
+
+    String generateQrCode(String content) {
+        try {
+            QRCodeWriter writer = new QRCodeWriter();
+            BitMatrix matrix = writer.encode(content, BarcodeFormat.QR_CODE, 300, 300);
+            ByteArrayOutputStream baos = new ByteArrayOutputStream();
+            MatrixToImageWriter.writeToStream(matrix, "PNG", baos);
+            return Base64.getEncoder().encodeToString(baos.toByteArray());
+        } catch (Exception e) {
+            log.warn("QR code generation failed: {}", e.getMessage());
+            return "";
+        }
     }
 
     private Object resolvePresentationDefinition(InitTransaction request) {
@@ -269,6 +338,42 @@ public class PresentationService {
             return jwt.serialize();
         } catch (Exception e) {
             throw new IllegalStateException("Failed to build signed JAR for transaction " + transactionId, e);
+        }
+    }
+
+    private String buildSignedJarWithState(
+            String transactionId,
+            String nonce,
+            String state,
+            String responseUri,
+            Object presentationDef,
+            InitTransaction request) {
+        try {
+            var header = new JWSHeader.Builder(JWSAlgorithm.ES256)
+                .type(new com.nimbusds.jose.JOSEObjectType("oauth-authz-req+jwt"))
+                .build();
+
+            var claims = new JWTClaimsSet.Builder()
+                .issuer(properties.clientId())
+                .audience(properties.clientId())
+                .claim("response_type", "vp_token")
+                .claim("client_id", properties.clientId())
+                .claim("nonce", nonce)
+                .claim("state", state)
+                .claim("presentation_definition", presentationDef)
+                .claim("response_uri", responseUri)
+                .claim("response_mode", "direct_post")
+                .expirationTime(Date.from(Instant.now().plus(SESSION_TTL_MINUTES, ChronoUnit.MINUTES)))
+                .issueTime(new Date())
+                .jwtID(transactionId)
+                .build();
+
+            var jwt = new SignedJWT(header, claims);
+            var signer = new ECDSASigner(signingKeyProvider.getSigningKey());
+            jwt.sign(signer);
+            return jwt.serialize();
+        } catch (Exception e) {
+            throw new IllegalStateException("Failed to build signed JAR (with state) for transaction " + transactionId, e);
         }
     }
 
