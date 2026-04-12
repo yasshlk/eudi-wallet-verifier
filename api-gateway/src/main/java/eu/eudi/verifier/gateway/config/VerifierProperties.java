@@ -2,6 +2,8 @@ package eu.eudi.verifier.gateway.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+import java.util.Map;
+
 /**
  * Bound from the {@code eudi.verifier} configuration namespace.
  *
@@ -16,11 +18,19 @@ public record VerifierProperties(
     String baseUrl,
     String auditKey,
     String trustListUrl,
+    Stripe stripe,
     Webhook webhook,
     Session session,
     RateLimit rateLimit,
     Quota quota
 ) {
+
+    public record Stripe(
+        String secretKey,
+        String webhookSecret,
+        String meterId,
+        Map<String, String> planPriceIds
+    ) {}
 
     public record Webhook(int timeoutSeconds, int maxRetries) {}
     public record Session(int ttlMinutes) {}

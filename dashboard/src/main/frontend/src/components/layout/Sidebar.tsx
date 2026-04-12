@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { NavLink, useLocation } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useAdminAuth } from '../../contexts/AdminAuthContext'
+import AdminLoginModal from '../admin/AdminLoginModal'
 
 interface NavItem {
   path: string
@@ -36,6 +38,45 @@ function WebhookIcon() {
   )
 }
 
+function BillingIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+      <line x1="1" y1="10" x2="23" y2="10" />
+    </svg>
+  )
+}
+
+function TenantsIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+      <circle cx="9" cy="7" r="4" />
+      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+    </svg>
+  )
+}
+
+function UsageOverviewIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="18" y1="20" x2="18" y2="10" />
+      <line x1="12" y1="20" x2="12" y2="4" />
+      <line x1="6" y1="20" x2="6" y2="14" />
+    </svg>
+  )
+}
+
+function LockIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+    </svg>
+  )
+}
+
 function ChevronIcon({ collapsed }: { collapsed: boolean }) {
   return (
     <svg
@@ -58,11 +99,21 @@ const navItems: NavItem[] = [
   { path: '/api-keys', label: 'API Keys', icon: <KeyIcon /> },
   { path: '/verification-log', label: 'Verification Log', icon: <LogIcon /> },
   { path: '/webhook', label: 'Webhook Config', icon: <WebhookIcon /> },
+  { path: '/billing', label: 'Billing', icon: <BillingIcon /> },
+]
+
+const adminNavItems: NavItem[] = [
+  { path: '/admin/tenants', label: 'Tenants', icon: <TenantsIcon /> },
+  { path: '/admin/usage', label: 'Usage Overview', icon: <UsageOverviewIcon /> },
 ]
 
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
+  const [loginOpen, setLoginOpen] = useState(false)
   const location = useLocation()
+  const navigate = useNavigate()
+  const { isAuthenticated, logout } = useAdminAuth()
+  const isAdminRoute = location.pathname.startsWith('/admin')
 
   return (
     <>
@@ -118,7 +169,7 @@ export default function Sidebar() {
         </div>
 
         {/* Nav items */}
-        <nav className="flex-1 py-4 px-2 space-y-1" aria-label="Primary">
+        <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto" aria-label="Primary">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path
             return (
@@ -145,7 +196,6 @@ export default function Sidebar() {
                 {isActive && !collapsed && (
                   <span className="ml-auto w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
                 )}
-                {/* Tooltip when collapsed */}
                 {collapsed && (
                   <span className="absolute left-full ml-2 px-2 py-1 bg-bg-hover text-text-primary text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 border border-border-subtle">
                     {item.label}
@@ -154,6 +204,80 @@ export default function Sidebar() {
               </NavLink>
             )
           })}
+
+          {/* Admin section */}
+          <div className="pt-4 mt-2 border-t border-white/[0.06]">
+            {!collapsed && (
+              <p className="px-3 mb-2 text-[10px] font-semibold text-text-muted/50 uppercase tracking-widest select-none">
+                Admin
+              </p>
+            )}
+
+            {isAuthenticated ? (
+              <>
+                {adminNavItems.map((item) => {
+                  const isActive = location.pathname.startsWith(item.path)
+                  return (
+                    <NavLink
+                      key={item.path}
+                      to={item.path}
+                      title={collapsed ? item.label : undefined}
+                      className={`
+                        flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
+                        transition-all duration-150 group relative
+                        ${isActive
+                          ? 'bg-accent-dim/60 text-accent/90 border border-accent/15'
+                          : 'text-text-muted hover:text-text-primary hover:bg-bg-hover'
+                        }
+                        ${collapsed ? 'justify-center' : ''}
+                      `}
+                    >
+                      <span className={`flex-shrink-0 ${isActive ? 'text-accent/80' : ''}`}>
+                        {item.icon}
+                      </span>
+                      {!collapsed && <span className="truncate">{item.label}</span>}
+                      {isActive && !collapsed && (
+                        <span className="ml-auto w-1.5 h-1.5 rounded-full bg-accent/70 flex-shrink-0" />
+                      )}
+                      {collapsed && (
+                        <span className="absolute left-full ml-2 px-2 py-1 bg-bg-hover text-text-primary text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 border border-border-subtle">
+                          {item.label}
+                        </span>
+                      )}
+                    </NavLink>
+                  )
+                })}
+                {/* Logout */}
+                {!collapsed && (
+                  <button
+                    onClick={() => { logout(); if (isAdminRoute) navigate('/api-keys') }}
+                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-text-muted/60 hover:text-red-400 hover:bg-red-500/[0.06] transition-colors mt-0.5"
+                  >
+                    <LockIcon />
+                    <span className="truncate">Sign out admin</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              <button
+                onClick={() => setLoginOpen(true)}
+                title={collapsed ? 'Admin login' : undefined}
+                className={`
+                  w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
+                  text-text-muted/50 hover:text-text-muted hover:bg-bg-hover transition-colors
+                  ${collapsed ? 'justify-center' : ''}
+                `}
+              >
+                <LockIcon />
+                {!collapsed && <span className="truncate">Admin</span>}
+                {collapsed && (
+                  <span className="absolute left-full ml-2 px-2 py-1 bg-bg-hover text-text-primary text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 border border-border-subtle">
+                    Admin login
+                  </span>
+                )}
+              </button>
+            )}
+          </div>
         </nav>
 
         {/* Expand button when collapsed */}
@@ -182,6 +306,9 @@ export default function Sidebar() {
           <line x1="3" y1="18" x2="21" y2="18" />
         </svg>
       </button>
+
+      {/* Admin login modal */}
+      <AdminLoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
     </>
   )
 }

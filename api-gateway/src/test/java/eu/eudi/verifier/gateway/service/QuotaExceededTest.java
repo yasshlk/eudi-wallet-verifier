@@ -182,7 +182,8 @@ class QuotaExceededTest {
         var presentationService = new eu.eudi.verifier.gateway.service.PresentationService(
             apiKeyResolver, quotaServiceStrict, new SimpleMeterRegistry(),
             props, mock(SigningKeyProvider.class), mock(JdbcTemplate.class),
-            new ObjectMapper(), mock(VpTokenDispatcher.class)
+            new ObjectMapper(), mock(VpTokenDispatcher.class),
+            mock(eu.eudi.verifier.gateway.service.StripeService.class)
         );
 
         var ex = assertThrows(QuotaExceededException.class, () ->

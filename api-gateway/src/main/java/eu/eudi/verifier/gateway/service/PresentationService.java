@@ -55,6 +55,7 @@ public class PresentationService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
     private final VpTokenDispatcher vpTokenDispatcher;
+    private final StripeService stripeService;
 
     public PresentationService(
             ApiKeyResolver apiKeyResolver,
@@ -64,7 +65,8 @@ public class PresentationService {
             SigningKeyProvider signingKeyProvider,
             JdbcTemplate jdbc,
             ObjectMapper objectMapper,
-            VpTokenDispatcher vpTokenDispatcher) {
+            VpTokenDispatcher vpTokenDispatcher,
+            StripeService stripeService) {
         this.apiKeyResolver = apiKeyResolver;
         this.quotaService = quotaService;
         this.meterRegistry = meterRegistry;
@@ -73,6 +75,7 @@ public class PresentationService {
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
         this.vpTokenDispatcher = vpTokenDispatcher;
+        this.stripeService = stripeService;
     }
 
     @Transactional
@@ -185,6 +188,10 @@ public class PresentationService {
         persistVerificationResult(tenantId, transactionId, result);
         markSessionCompleted(tenantId, transactionId);
         writeAuditLog(tenantId, transactionId, result);
+
+        // Async Stripe meter event — NEVER blocks verification
+        stripeService.reportVerificationEvent(
+            loadStripeCustomerId(tenantId), tenantId);
 
         log.info("Wallet callback processed: session={} tenant={} verified={}",
             transactionId, tenantId, result.verified());
@@ -405,5 +412,18 @@ public class PresentationService {
         } catch (java.security.NoSuchAlgorithmException e) {
             throw new IllegalStateException("SHA-256 not available", e);
         }
+    }
+
+    private String loadStripeCustomerId(String tenantId) {
+        try {
+            var rows = jdbc.queryForList(
+                "SELECT stripe_customer_id FROM tenants WHERE id = ?::uuid", tenantId);
+            if (!rows.isEmpty() && rows.get(0).get("stripe_customer_id") != null) {
+                return rows.get(0).get("stripe_customer_id").toString();
+            }
+        } catch (Exception e) {
+            log.warn("Could not load stripeCustomerId for tenant {}: {}", tenantId, e.getMessage());
+        }
+        return null;
     }
 }

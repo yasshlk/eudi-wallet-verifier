@@ -54,6 +54,14 @@ eudi:
     audit-key: ${VERIFIER_AUDIT_KEY:dev-audit-key-change-in-production}
     trust-list-url: ${TRUST_LIST_URL:https://lotl.france-identite.gouv.fr/lotl.json}
     trust-list-refresh-rate-ms: ${TRUST_LIST_REFRESH_RATE_MS:21600000}
+    stripe:
+      secret-key: ${STRIPE_SECRET_KEY:}
+      webhook-secret: ${STRIPE_WEBHOOK_SECRET:}
+      meter-id: ${STRIPE_METER_ID:}
+      plan-price-ids:
+        starter: ${STRIPE_PRICE_STARTER:}
+        growth: ${STRIPE_PRICE_GROWTH:}
+        scale: ${STRIPE_PRICE_SCALE:}
     webhook:
       timeout-seconds: 10
       max-retries: 5
