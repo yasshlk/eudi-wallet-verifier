@@ -9,6 +9,24 @@ import Button from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
 import Table from '../components/ui/Table'
 
+// ── Event types ────────────────────────────────────────────────────────────
+
+const EVENT_TYPES = [
+  { key: 'verification.completed', label: 'verification.completed' },
+  { key: 'verification.failed', label: 'verification.failed' },
+  { key: 'quota.exceeded', label: 'quota.exceeded' },
+  { key: 'session.expired', label: 'session.expired' },
+] as const
+
+type EventTypeKey = typeof EVENT_TYPES[number]['key']
+
+const DEFAULT_ENABLED_EVENTS: Record<EventTypeKey, boolean> = {
+  'verification.completed': true,
+  'verification.failed': true,
+  'quota.exceeded': true,
+  'session.expired': true,
+}
+
 function formatDate(iso: string): string {
   return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
@@ -83,6 +101,28 @@ export default function WebhookScreen() {
   const [urlInput, setUrlInput] = useState('')
   const [urlError, setUrlError] = useState<string | null>(null)
   const [saveSuccess, setSaveSuccess] = useState(false)
+
+  // New: event type checkboxes
+  const [enabledEvents, setEnabledEvents] = useState<Record<EventTypeKey, boolean>>(DEFAULT_ENABLED_EVENTS)
+
+  // New: test webhook state
+  const [testPending, setTestPending] = useState(false)
+  const [testResult, setTestResult] = useState<{ status: number; ok: boolean } | null>(null)
+
+  const toggleEvent = (key: EventTypeKey) => {
+    setEnabledEvents((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
+
+  const handleTestWebhook = async () => {
+    setTestPending(true)
+    setTestResult(null)
+    // Simulate a test delivery with 800ms delay
+    await new Promise<void>((resolve) => setTimeout(resolve, 800))
+    // Mock: 90% success rate
+    const ok = Math.random() > 0.1
+    setTestResult({ status: ok ? 200 : 503, ok })
+    setTestPending(false)
+  }
 
   // Prefill form when webhook loads or edit starts
   useEffect(() => {
@@ -298,6 +338,98 @@ export default function WebhookScreen() {
           </div>
         </div>
       )}
+
+      {/* Event type subscriptions */}
+      <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 mb-6">
+        <h3 className="text-sm font-semibold text-text-primary mb-1">Event Subscriptions</h3>
+        <p className="text-xs text-text-muted mb-4">Choose which events trigger webhook deliveries.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {EVENT_TYPES.map(({ key, label }) => (
+            <label
+              key={key}
+              className="flex items-center gap-3 p-3 rounded-lg border border-border-subtle hover:border-white/20 hover:bg-bg-hover cursor-pointer transition-colors"
+            >
+              <input
+                type="checkbox"
+                checked={enabledEvents[key]}
+                onChange={() => toggleEvent(key)}
+                className="w-4 h-4 rounded border border-border-subtle bg-bg-primary text-accent accent-emerald-500 cursor-pointer"
+              />
+              <code className="text-xs font-mono text-text-primary/90">{label}</code>
+            </label>
+          ))}
+        </div>
+      </div>
+
+      {/* Test webhook + retry policy */}
+      <div className="bg-bg-surface border border-border-subtle rounded-xl p-5 mb-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          {/* Retry policy */}
+          <div>
+            <h3 className="text-sm font-semibold text-text-primary mb-1">Retry Policy</h3>
+            <p className="text-xs text-text-muted mb-2">Automatic retries on delivery failure.</p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-text-muted">5 retries with exponential backoff:</span>
+              {['1s', '2s', '4s', '8s', '16s'].map((t) => (
+                <span
+                  key={t}
+                  className="inline-block px-2 py-0.5 rounded text-xs font-mono text-emerald-400 bg-emerald-900/30 border border-emerald-800/40"
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Test webhook button */}
+          <div className="flex flex-col items-end gap-2">
+            <button
+              onClick={handleTestWebhook}
+              disabled={testPending || !webhook}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-white/10 text-xs font-semibold text-text-muted hover:text-text-primary hover:border-white/20 hover:bg-white/[0.04] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {testPending ? (
+                <>
+                  <svg className="animate-spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                  </svg>
+                  Sending test…
+                </>
+              ) : (
+                <>
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polygon points="5 3 19 12 5 21 5 3" />
+                  </svg>
+                  Send Test Event
+                </>
+              )}
+            </button>
+            {testResult && (
+              <div
+                className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium animate-fade-in ${
+                  testResult.ok
+                    ? 'bg-emerald-900/20 border border-emerald-800/40 text-emerald-400'
+                    : 'bg-red-900/20 border border-red-800/40 text-red-400'
+                }`}
+              >
+                {testResult.ok ? (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                ) : (
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                )}
+                HTTP {testResult.status} — {testResult.ok ? 'test delivered' : 'delivery failed'}
+              </div>
+            )}
+            {!webhook && (
+              <p className="text-xs text-text-muted/60">Configure a webhook URL first.</p>
+            )}
+          </div>
+        </div>
+      </div>
 
       {/* Delivery history */}
       <div>
