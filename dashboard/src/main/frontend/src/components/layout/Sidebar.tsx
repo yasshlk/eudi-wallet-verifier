@@ -38,6 +38,14 @@ function WebhookIcon() {
   )
 }
 
+function SandboxIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2v-4M9 21H5a2 2 0 0 1-2-2v-4m0 0h18" />
+    </svg>
+  )
+}
+
 function BillingIcon() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
@@ -77,6 +85,17 @@ function LockIcon() {
   )
 }
 
+function OverviewIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="3" y="3" width="7" height="7" rx="1" />
+      <rect x="14" y="3" width="7" height="7" rx="1" />
+      <rect x="3" y="14" width="7" height="7" rx="1" />
+      <rect x="14" y="14" width="7" height="7" rx="1" />
+    </svg>
+  )
+}
+
 function ChevronIcon({ collapsed }: { collapsed: boolean }) {
   return (
     <svg
@@ -96,10 +115,12 @@ function ChevronIcon({ collapsed }: { collapsed: boolean }) {
 }
 
 const navItems: NavItem[] = [
+  { path: '/', label: 'Overview', icon: <OverviewIcon /> },
   { path: '/api-keys', label: 'API Keys', icon: <KeyIcon /> },
   { path: '/verification-log', label: 'Verification Log', icon: <LogIcon /> },
   { path: '/webhook', label: 'Webhook Config', icon: <WebhookIcon /> },
   { path: '/billing', label: 'Billing', icon: <BillingIcon /> },
+  { path: '/sandbox', label: 'Sandbox', icon: <SandboxIcon /> },
 ]
 
 const adminNavItems: NavItem[] = [

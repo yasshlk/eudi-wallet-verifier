@@ -1,5 +1,6 @@
 package eu.eudi.verifier.gateway.service;
 
+import eu.eudi.verifier.gateway.security.TenantContext;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -33,8 +34,15 @@ public class QuotaService {
     /**
      * Check the tenant hasn't exceeded their monthly quota, then atomically increment.
      * Throws QuotaExceededException if the limit is reached.
+     *
+     * <p>Sandbox verifications (authenticated with {@code sk_test_*} keys) never
+     * consume quota — the method returns immediately without touching Redis.
      */
     public void checkAndIncrement(String tenantId) {
+        if (TenantContext.isSandbox()) {
+            log.debug("Sandbox mode — quota check skipped for tenant={}", tenantId);
+            return;
+        }
         String key = quotaKey(tenantId);
         String current = redis.opsForValue().get(key);
         long count = current != null ? Long.parseLong(current) : 0L;
