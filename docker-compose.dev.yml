@@ -1,0 +1,86 @@
+version: "3.9"
+
+networks:
+  eudi-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: eudi-postgres
+    networks:
+      - eudi-net
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: eudi_verifier
+      POSTGRES_USER: eudi
+      POSTGRES_PASSWORD: eudi_dev
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U eudi -d eudi_verifier"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    container_name: eudi-redis
+    networks:
+      - eudi-net
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api-gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: eudi-api-gateway
+    networks:
+      - eudi-net
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/eudi_verifier
+      SPRING_DATASOURCE_USERNAME: eudi
+      SPRING_DATASOURCE_PASSWORD: eudi_dev
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      SPRING_PROFILES_ACTIVE: dev
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-changeme-dev-secret-at-least-32-chars}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_placeholder}
+      BREVO_API_KEY: ${BREVO_API_KEY:-xkeysib-placeholder}
+    restart: on-failure
+
+  dashboard:
+    build:
+      context: ./dashboard/src/main/frontend
+      dockerfile: Dockerfile
+    container_name: eudi-dashboard
+    networks:
+      - eudi-net
+    ports:
+      - "5173:5173"
+    environment:
+      VITE_API_BASE_URL: http://localhost:8080
+    depends_on:
+      - api-gateway
