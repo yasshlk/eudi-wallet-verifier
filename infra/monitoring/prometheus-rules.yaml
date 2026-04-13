@@ -1,0 +1,169 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: eudi-verifier-rules
+  namespace: monitoring
+  labels:
+    app: eudi-verifier
+    prometheus: kube-prometheus
+    role: alert-rules
+spec:
+  groups:
+    # ── SLO Alerts ───────────────────────────────────────────────────────────
+    - name: eudi.slo
+      interval: 30s
+      rules:
+        # ── Error Rate ───────────────────────────────────────────────────────
+        - alert: HighErrorRateWarning
+          expr: |
+            (
+              sum(rate(http_server_requests_seconds_count{job="eudi-verifier", status=~"5.."}[5m]))
+              /
+              sum(rate(http_server_requests_seconds_count{job="eudi-verifier"}[5m]))
+            ) > 0.01
+          for: 5m
+          labels:
+            severity: warning
+            team: eudi-platform
+          annotations:
+            summary: "EUDI Verifier HTTP error rate above 1%"
+            description: >
+              HTTP 5xx error rate is {{ $value | humanizePercentage }} over the last 5 minutes.
+              Threshold: 1%. Job: {{ $labels.job }}.
+            runbook_url: "https://wiki.internal/runbooks/eudi-high-error-rate"
+
+        - alert: HighErrorRateCritical
+          expr: |
+            (
+              sum(rate(http_server_requests_seconds_count{job="eudi-verifier", status=~"5.."}[5m]))
+              /
+              sum(rate(http_server_requests_seconds_count{job="eudi-verifier"}[5m]))
+            ) > 0.05
+          for: 5m
+          labels:
+            severity: critical
+            team: eudi-platform
+          annotations:
+            summary: "EUDI Verifier HTTP error rate above 5% — CRITICAL"
+            description: >
+              HTTP 5xx error rate is {{ $value | humanizePercentage }} over the last 5 minutes.
+              Threshold: 5%. Immediate action required. Job: {{ $labels.job }}.
+            runbook_url: "https://wiki.internal/runbooks/eudi-high-error-rate"
+
+        # ── P95 Latency ──────────────────────────────────────────────────────
+        - alert: HighP95Latency
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (
+                rate(http_server_requests_seconds_bucket{job="eudi-verifier"}[5m])
+              )
+            ) > 2
+          for: 5m
+          labels:
+            severity: warning
+            team: eudi-platform
+          annotations:
+            summary: "EUDI Verifier P95 latency above 2 seconds"
+            description: >
+              P95 request latency is {{ $value | humanizeDuration }} over the last 5 minutes.
+              Threshold: 2s. Job: {{ $labels.job }}.
+            runbook_url: "https://wiki.internal/runbooks/eudi-high-latency"
+
+        # ── Trust List Staleness ─────────────────────────────────────────────
+        - alert: TrustListStale
+          expr: |
+            eudi_trust_list_age_seconds{job="eudi-verifier"} > 86400
+          for: 0m
+          labels:
+            severity: critical
+            team: eudi-platform
+          annotations:
+            summary: "EUDI Trust List has not been refreshed in over 24 hours"
+            description: >
+              Trust list age is {{ $value | humanizeDuration }}.
+              Maximum allowed age is 24 hours (86400s). Verification integrity is at risk.
+            runbook_url: "https://wiki.internal/runbooks/eudi-trust-list-stale"
+
+        # ── Quota Exceeded Spike ─────────────────────────────────────────────
+        - alert: QuotaExceededSpike
+          expr: |
+            sum by (tenant_id) (
+              rate(eudi_quota_exceeded_total{job="eudi-verifier"}[1m])
+            ) * 60 > 10
+          for: 2m
+          labels:
+            severity: warning
+            team: eudi-platform
+          annotations:
+            summary: "EUDI tenant quota exceeded spike detected"
+            description: >
+              Tenant {{ $labels.tenant_id }} is exceeding quota at a rate of
+              {{ $value | humanize }} events/min. Threshold: 10/min.
+            runbook_url: "https://wiki.internal/runbooks/eudi-quota-exceeded"
+
+        # ── Webhook Delivery Failure ─────────────────────────────────────────
+        - alert: WebhookDeliveryFailureHigh
+          expr: |
+            (
+              sum by (tenant_id) (
+                rate(eudi_webhook_delivery_total{job="eudi-verifier", status="failed"}[10m])
+              )
+              /
+              sum by (tenant_id) (
+                rate(eudi_webhook_delivery_total{job="eudi-verifier"}[10m])
+              )
+            ) > 0.20
+          for: 10m
+          labels:
+            severity: warning
+            team: eudi-platform
+          annotations:
+            summary: "EUDI webhook delivery failure rate above 20%"
+            description: >
+              Webhook delivery failure rate for tenant {{ $labels.tenant_id }} is
+              {{ $value | humanizePercentage }} over the last 10 minutes. Threshold: 20%.
+            runbook_url: "https://wiki.internal/runbooks/eudi-webhook-failure"
+
+    # ── Capacity Alerts ───────────────────────────────────────────────────────
+    - name: eudi.capacity
+      interval: 60s
+      rules:
+        # ── JVM Heap ─────────────────────────────────────────────────────────
+        - alert: HighJvmHeapUsage
+          expr: |
+            (
+              sum by (instance) (
+                jvm_memory_used_bytes{job="eudi-verifier", area="heap"}
+              )
+              /
+              sum by (instance) (
+                jvm_memory_max_bytes{job="eudi-verifier", area="heap"}
+              )
+            ) > 0.80
+          for: 5m
+          labels:
+            severity: warning
+            team: eudi-platform
+          annotations:
+            summary: "EUDI Verifier JVM heap usage above 80%"
+            description: >
+              JVM heap usage on instance {{ $labels.instance }} is
+              {{ $value | humanizePercentage }}. Consider scaling or investigating
+              memory leaks.
+            runbook_url: "https://wiki.internal/runbooks/eudi-jvm-heap"
+
+        # ── High Verification Rate (Capacity Planning) ───────────────────────
+        - alert: HighVerificationRate
+          expr: |
+            sum(rate(eudi_verifications_total{job="eudi-verifier"}[1m])) * 60 > 1000
+          for: 5m
+          labels:
+            severity: info
+            team: eudi-platform
+          annotations:
+            summary: "EUDI Verifier verification rate above 1000/min — capacity planning"
+            description: >
+              Current verification rate is {{ $value | humanize }} req/min.
+              This is an informational alert for capacity planning purposes.
+              Threshold: 1000/min.
+            runbook_url: "https://wiki.internal/runbooks/eudi-capacity-planning"

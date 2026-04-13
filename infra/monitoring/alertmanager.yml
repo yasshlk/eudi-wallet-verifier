@@ -1,0 +1,89 @@
+global:
+  resolve_timeout: 5m
+  smtp_smarthost: 'smtp.example.com:587'
+  smtp_from: 'alerts@eudi-verifier.example.com'
+
+# ── Routing tree ────────────────────────────────────────────────────────────
+route:
+  receiver: 'slack-warning'
+  group_by: ['alertname', 'tenant_id']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+  routes:
+    # Critical alerts → PagerDuty 24/7
+    - match:
+        severity: critical
+      receiver: 'pagerduty-critical'
+      group_wait: 10s
+      group_interval: 2m
+      repeat_interval: 1h
+      continue: false
+
+    # Warning alerts → Slack #ops-alerts
+    - match:
+        severity: warning
+      receiver: 'slack-warning'
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      continue: false
+
+    # Info/capacity alerts → Slack #ops-info (low noise)
+    - match:
+        severity: info
+      receiver: 'slack-info'
+      group_wait: 1m
+      group_interval: 10m
+      repeat_interval: 24h
+
+# ── Inhibition rules ────────────────────────────────────────────────────────
+inhibit_rules:
+  # Suppress warning if critical is already firing for the same alert
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname']
+
+# ── Receivers ───────────────────────────────────────────────────────────────
+receivers:
+  - name: 'pagerduty-critical'
+    pagerduty_configs:
+      - routing_key: 'PLACEHOLDER_PAGERDUTY_ROUTING_KEY'
+        description: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+        details:
+          firing: '{{ .Alerts.Firing | len }}'
+          resolved: '{{ .Alerts.Resolved | len }}'
+          instance: '{{ range .Alerts }}{{ .Labels.instance }}{{ end }}'
+          tenant_id: '{{ range .Alerts }}{{ .Labels.tenant_id }}{{ end }}'
+
+  - name: 'slack-warning'
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/PLACEHOLDER/PLACEHOLDER/PLACEHOLDER'
+        channel: '#ops-alerts'
+        send_resolved: true
+        title: '{{ if eq .Status "firing" }}🔥 {{ else }}✅ {{ end }}{{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          *Summary:* {{ .Annotations.summary }}
+          *Description:* {{ .Annotations.description }}
+          *Severity:* {{ .Labels.severity }}
+          {{ if .Labels.tenant_id }}*Tenant:* {{ .Labels.tenant_id }}{{ end }}
+          {{ end }}
+        footer: 'EUDI Verifier Monitoring'
+
+  - name: 'slack-info'
+    slack_configs:
+      - api_url: 'https://hooks.slack.com/services/PLACEHOLDER/PLACEHOLDER/PLACEHOLDER'
+        channel: '#ops-info'
+        send_resolved: true
+        title: 'ℹ️ {{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          *Summary:* {{ .Annotations.summary }}
+          {{ end }}
+
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
