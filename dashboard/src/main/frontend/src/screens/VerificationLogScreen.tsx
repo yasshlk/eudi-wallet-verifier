@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   useVerificationLog,
   CREDENTIAL_TYPE_OPTIONS,
@@ -27,9 +28,10 @@ function truncateSession(id: string) {
 interface DetailPanelProps {
   record: VerificationRecord | null
   onClose: () => void
+  onViewAuditLog: () => void
 }
 
-function DetailPanel({ record, onClose }: DetailPanelProps) {
+function DetailPanel({ record, onClose, onViewAuditLog }: DetailPanelProps) {
   if (!record) return null
 
   const claims = record.disclosed_claims
@@ -125,10 +127,23 @@ function DetailPanel({ record, onClose }: DetailPanelProps) {
             )}
           </div>
 
-          {/* Raw VP token explicitly not shown */}
-          <p className="text-xs text-text-muted/60 italic text-center border-t border-border-subtle pt-4">
-            VP token not displayed — only disclosed claims are shown.
-          </p>
+          {/* View in Audit Log link */}
+          <div className="border-t border-border-subtle pt-4 flex items-center justify-between">
+            <p className="text-xs text-text-muted/60 italic">
+              VP token not displayed — only disclosed claims are shown.
+            </p>
+            <a
+              href="/audit-export"
+              className="inline-flex items-center gap-1.5 text-xs text-accent hover:text-emerald-300 transition-colors"
+              onClick={(e) => { e.preventDefault(); onViewAuditLog() }}
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+              </svg>
+              View in Audit Log
+            </a>
+          </div>
         </div>
       </aside>
     </>
@@ -191,6 +206,7 @@ function Pagination({ page, total, size, onChange, loading }: PaginationProps) {
 
 // ── Main Screen ────────────────────────────────────────────────────────────
 export default function VerificationLogScreen() {
+  const navigate = useNavigate()
   const [page, setPage] = useState(0)
   const [verifiedFilter, setVerifiedFilter] = useState<boolean | null>(null)
   const [credentialType, setCredentialType] = useState('')
@@ -270,13 +286,26 @@ export default function VerificationLogScreen() {
 
   return (
     <section aria-labelledby="verification-log-heading">
-      <div className="mb-6">
-        <h2 id="verification-log-heading" className="text-xl font-semibold text-text-primary tracking-tight">
-          Verification Log
-        </h2>
-        <p className="text-sm text-text-muted mt-1">
-          {data ? `${data.total} records total` : 'Loading…'}
-        </p>
+      <div className="mb-6 flex items-start justify-between gap-4">
+        <div>
+          <h2 id="verification-log-heading" className="text-xl font-semibold text-text-primary tracking-tight">
+            Verification Log
+          </h2>
+          <p className="text-sm text-text-muted mt-1">
+            {data ? `${data.total} records total` : 'Loading…'}
+          </p>
+        </div>
+        <button
+          onClick={() => navigate('/audit-export')}
+          className="flex-shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md border border-white/10 text-xs font-medium text-text-muted hover:text-text-primary hover:border-white/20 hover:bg-white/[0.04] transition-all"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Export to CSV
+        </button>
       </div>
 
       {/* Filters */}
@@ -401,6 +430,7 @@ export default function VerificationLogScreen() {
       <DetailPanel
         record={selectedRecord}
         onClose={() => setSelectedRecord(null)}
+        onViewAuditLog={() => { setSelectedRecord(null); navigate('/audit-export') }}
       />
     </section>
   )

@@ -6,6 +6,7 @@ import OverviewScreen from './screens/OverviewScreen'
 import ApiKeysScreen from './screens/ApiKeysScreen'
 import VerificationLogScreen from './screens/VerificationLogScreen'
 import WebhookScreen from './screens/WebhookScreen'
+import AuditExportScreen from './screens/AuditExportScreen'
 import BillingScreen from './screens/BillingScreen'
 import SandboxScreen from './screens/SandboxScreen'
 import AdminTenantsScreen from './screens/admin/AdminTenantsScreen'
@@ -26,6 +27,7 @@ export default function App() {
                 <Route path="/api-keys" element={<ApiKeysScreen />} />
                 <Route path="/verification-log" element={<VerificationLogScreen />} />
                 <Route path="/webhook" element={<WebhookScreen />} />
+                <Route path="/audit-export" element={<AuditExportScreen />} />
                 <Route path="/billing" element={<BillingScreen />} />
                 <Route path="/sandbox" element={<SandboxScreen />} />
                 {/* Admin routes */}
