@@ -43,7 +43,7 @@ class TrustListServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new TrustListService(jdbc, registry);
+        service = new TrustListService(jdbc, registry, new MetricsService(new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
     }
 
     // -----------------------------------------------------------------------
@@ -235,7 +235,8 @@ class TrustListServiceTest {
     private static final class BadUrlTrustListService extends TrustListService {
 
         BadUrlTrustListService(JdbcTemplate jdbc, CaffeineTrustedIssuerRegistry registry) {
-            super(jdbc, registry);
+            super(jdbc, registry, new eu.eudi.verifier.gateway.service.MetricsService(
+                new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
         }
 
         @Override

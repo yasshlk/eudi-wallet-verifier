@@ -43,7 +43,7 @@ class SandboxControllerTest {
         TenantContext.clear();  // ensure clean ThreadLocal state regardless of test ordering
         presentationService = mock(PresentationService.class);
         jdbc = mock(JdbcTemplate.class);
-        controller = new SandboxController(presentationService, jdbc);
+        controller = new SandboxController(presentationService, new eu.eudi.verifier.gateway.service.MetricsService(new io.micrometer.core.instrument.simple.SimpleMeterRegistry()), jdbc);
     }
 
     @AfterEach

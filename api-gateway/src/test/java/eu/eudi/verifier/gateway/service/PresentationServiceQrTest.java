@@ -28,6 +28,7 @@ class PresentationServiceQrTest {
             /* apiKeyResolver */     mock(eu.eudi.verifier.gateway.security.ApiKeyResolver.class),
             /* quotaService */       mock(QuotaService.class),
             /* meterRegistry */      mock(io.micrometer.core.instrument.MeterRegistry.class),
+            /* metricsService */     new MetricsService(new io.micrometer.core.instrument.simple.SimpleMeterRegistry()),
             /* properties */         props,
             /* signingKeyProvider */ mock(eu.eudi.verifier.gateway.config.SigningKeyProvider.class),
             /* jdbc */               mock(org.springframework.jdbc.core.JdbcTemplate.class),
