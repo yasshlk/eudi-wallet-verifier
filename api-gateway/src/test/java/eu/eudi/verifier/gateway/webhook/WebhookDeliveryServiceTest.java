@@ -8,7 +8,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class WebhookDeliveryServiceTest {
 
     private final WebhookDeliveryService service =
-        new WebhookDeliveryService(new SimpleMeterRegistry(), new WebhookUrlValidator());
+        new WebhookDeliveryService(new SimpleMeterRegistry(), new eu.eudi.verifier.gateway.service.MetricsService(new SimpleMeterRegistry()), new WebhookUrlValidator());
 
     @Test
     void signatureIsConsistentForSameInputs() {

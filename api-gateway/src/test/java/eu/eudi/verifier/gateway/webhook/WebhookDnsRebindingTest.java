@@ -215,7 +215,7 @@ class WebhookDnsRebindingTest {
             // Arrange: validator whose DNS resolver returns metadata IP (post-rebind)
             var rebindValidator = new WebhookUrlValidator(metadataIpResolver());
             var service = new WebhookDeliveryService(
-                new SimpleMeterRegistry(), rebindValidator);
+                new SimpleMeterRegistry(), new eu.eudi.verifier.gateway.service.MetricsService(new SimpleMeterRegistry()), rebindValidator);
 
             // Act: deliver() should call validate() before the HTTP attempt and abort
             // Because deliver() is @Async and we are calling synchronously here,

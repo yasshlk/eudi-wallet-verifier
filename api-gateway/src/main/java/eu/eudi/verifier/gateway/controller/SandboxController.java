@@ -6,6 +6,7 @@ package eu.eudi.verifier.gateway.controller;
 
 import eu.eudi.verifier.core.model.VerificationResult;
 import eu.eudi.verifier.gateway.security.TenantContext;
+import eu.eudi.verifier.gateway.service.MetricsService;
 import eu.eudi.verifier.gateway.service.PresentationService;
 import eu.eudi.verifier.gateway.service.SessionNotFoundException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -64,10 +65,12 @@ public class SandboxController {
     private static final String AUDIT_KEY_FALLBACK = "dev-audit-key-change-in-production";
 
     private final PresentationService presentationService;
+    private final MetricsService metricsService;
     private final JdbcTemplate jdbc;
 
-    public SandboxController(PresentationService presentationService, JdbcTemplate jdbc) {
+    public SandboxController(PresentationService presentationService, MetricsService metricsService, JdbcTemplate jdbc) {
         this.presentationService = presentationService;
+        this.metricsService = metricsService;
         this.jdbc = jdbc;
     }
 
@@ -111,14 +114,23 @@ public class SandboxController {
 
         log.info("Sandbox simulate: sessionId={} scenario={} tenant={}", sessionId, scenario, tenantId);
 
-        return switch (scenario.toLowerCase()) {
+        String normalizedScenario = scenario.toLowerCase();
+        if (List.of("success", "expired", "tampered", "timeout").contains(normalizedScenario)) {
+            metricsService.recordSandboxSimulate(normalizedScenario);
+        }
+
+        return switch (normalizedScenario) {
             case "success"  -> simulateSuccess(sessionId, tenantId);
             case "expired"  -> simulateExpired(sessionId, tenantId);
             case "tampered" -> simulateTampered(sessionId, tenantId);
             case "timeout"  -> simulateTimeout(sessionId, tenantId);
-            default -> ResponseEntity.badRequest()
-                .body(Map.of("error", "INVALID_SCENARIO",
-                             "message", "scenario must be one of: success, expired, tampered, timeout"));
+            default -> {
+                // Not a known scenario — undo the metric increment would be complex,
+                // so we only record for known scenarios (guarded above).
+                yield ResponseEntity.badRequest()
+                    .body(Map.of("error", "INVALID_SCENARIO",
+                                 "message", "scenario must be one of: success, expired, tampered, timeout"));
+            }
         };
     }
 

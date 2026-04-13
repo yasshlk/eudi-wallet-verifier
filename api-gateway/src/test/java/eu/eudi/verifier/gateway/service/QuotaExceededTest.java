@@ -179,8 +179,10 @@ class QuotaExceededTest {
         when(props.baseUrl()).thenReturn("http://localhost:8080");
         when(props.auditKey()).thenReturn("test-audit-key");
 
+        var meterRegistry = new SimpleMeterRegistry();
         var presentationService = new eu.eudi.verifier.gateway.service.PresentationService(
-            apiKeyResolver, quotaServiceStrict, new SimpleMeterRegistry(),
+            apiKeyResolver, quotaServiceStrict, meterRegistry,
+            new eu.eudi.verifier.gateway.service.MetricsService(meterRegistry),
             props, mock(SigningKeyProvider.class), mock(JdbcTemplate.class),
             new ObjectMapper(), mock(VpTokenDispatcher.class),
             mock(eu.eudi.verifier.gateway.service.StripeService.class)

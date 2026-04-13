@@ -25,6 +25,7 @@ import java.security.MessageDigest;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
@@ -69,14 +70,29 @@ public class TrustListService {
 
     private final JdbcTemplate jdbc;
     private final CaffeineTrustedIssuerRegistry registry;
+    private final MetricsService metricsService;
     private final HttpClient httpClient;
+    private volatile Instant lastSuccessfulRefresh = null;
 
-    public TrustListService(JdbcTemplate jdbc, CaffeineTrustedIssuerRegistry registry) {
+    public TrustListService(JdbcTemplate jdbc, CaffeineTrustedIssuerRegistry registry, MetricsService metricsService) {
         this.jdbc = jdbc;
         this.registry = registry;
+        this.metricsService = metricsService;
         this.httpClient = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
             .build();
+    }
+
+    /**
+     * Updates the {@code eudi_trust_list_age_seconds} gauge with the elapsed
+     * seconds since the last successful LOTL refresh. Call this on each scheduled
+     * tick so the gauge reflects real staleness, not just the moment of last success.
+     */
+    public void updateAgeMetric() {
+        if (lastSuccessfulRefresh != null) {
+            long ageSeconds = Instant.now().getEpochSecond() - lastSuccessfulRefresh.getEpochSecond();
+            metricsService.updateTrustListAge(ageSeconds);
+        }
     }
 
     /**
@@ -133,6 +149,10 @@ public class TrustListService {
         } catch (Exception e) {
             log.warn("TrustList: cache reload failed after upsert: {}", e.getMessage());
         }
+
+        // Record successful refresh — age resets to 0
+        lastSuccessfulRefresh = Instant.now();
+        metricsService.updateTrustListAge(0);
 
         log.info("TrustList refreshed: {} entries loaded", count);
         return count;

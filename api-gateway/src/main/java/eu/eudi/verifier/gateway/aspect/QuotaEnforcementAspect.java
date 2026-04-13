@@ -1,6 +1,7 @@
 package eu.eudi.verifier.gateway.aspect;
 
 import eu.eudi.verifier.gateway.security.TenantContext;
+import eu.eudi.verifier.gateway.service.MetricsService;
 import eu.eudi.verifier.gateway.service.QuotaExceededException;
 import eu.eudi.verifier.gateway.service.QuotaService;
 import org.aspectj.lang.ProceedingJoinPoint;
@@ -36,10 +37,12 @@ public class QuotaEnforcementAspect {
 
     private final QuotaService quotaService;
     private final JdbcTemplate jdbc;
+    private final MetricsService metricsService;
 
-    public QuotaEnforcementAspect(QuotaService quotaService, JdbcTemplate jdbc) {
+    public QuotaEnforcementAspect(QuotaService quotaService, JdbcTemplate jdbc, MetricsService metricsService) {
         this.quotaService = quotaService;
         this.jdbc = jdbc;
+        this.metricsService = metricsService;
     }
 
     @Around("@within(org.springframework.web.bind.annotation.RestController) && " +
@@ -67,6 +70,7 @@ public class QuotaEnforcementAspect {
             quotaService.checkAndIncrement(tenantId);
         } catch (QuotaExceededException ex) {
             log.warn("Quota exceeded: tenant={} path={}", tenantId, path);
+            metricsService.recordQuotaExceeded(tenantId);
             throw ex;
         }
 

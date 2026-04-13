@@ -56,6 +56,8 @@ public class TrustListConfig {
     public void scheduledRefresh() {
         log.debug("Trust List: scheduled refresh (LOTL), configured URL={}",
             properties.trustListUrl());
+        // Update age gauge before attempting refresh so staleness is visible even on failure
+        trustListService.updateAgeMetric();
         refresh();
     }
 

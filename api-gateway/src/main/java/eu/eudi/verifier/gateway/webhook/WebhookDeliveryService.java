@@ -1,5 +1,6 @@
 package eu.eudi.verifier.gateway.webhook;
 
+import eu.eudi.verifier.gateway.service.MetricsService;
 import eu.eudi.verifier.gateway.webhook.WebhookUrlValidator.SsrfBlockedException;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
@@ -46,13 +47,16 @@ public class WebhookDeliveryService {
 
     private final RestClient restClient;
     private final MeterRegistry meterRegistry;
+    private final MetricsService metricsService;
     private final WebhookUrlValidator webhookUrlValidator;
 
     public WebhookDeliveryService(
             MeterRegistry meterRegistry,
+            MetricsService metricsService,
             WebhookUrlValidator webhookUrlValidator) {
         this.restClient = RestClient.create();
         this.meterRegistry = meterRegistry;
+        this.metricsService = metricsService;
         this.webhookUrlValidator = webhookUrlValidator;
     }
 
@@ -67,6 +71,7 @@ public class WebhookDeliveryService {
                     long delaySecs = RETRY_DELAYS_SECONDS[attempt - 1];
                     log.info("Webhook retry {}/{} for tenant={} delay={}s",
                         attempt, MAX_RETRIES, tenantId, delaySecs);
+                    metricsService.recordWebhookRetry(attempt);
                     Thread.sleep(delaySecs * 1000L);
                 }
 
@@ -88,6 +93,7 @@ public class WebhookDeliveryService {
                 log.info("Webhook delivered: tenant={} attempt={} url={}",
                     tenantId, attempt, endpointUrl);
                 meterRegistry.counter("eudi.webhooks.delivered", "tenant", tenantId).increment();
+                metricsService.recordWebhookDelivery("delivered");
                 return;
 
             } catch (SsrfBlockedException e) {
@@ -96,6 +102,7 @@ public class WebhookDeliveryService {
                     "SSRF_BLOCKED: webhook delivery aborted at attempt {}/{} for tenant={} url={}: {}",
                     attempt, MAX_RETRIES, tenantId, endpointUrl, e.getMessage());
                 meterRegistry.counter("eudi.webhooks.ssrf_blocked", "tenant", tenantId).increment();
+                metricsService.recordWebhookDelivery("ssrf_blocked");
                 return;
 
             } catch (InterruptedException e) {
@@ -107,6 +114,7 @@ public class WebhookDeliveryService {
                 log.warn("Webhook delivery attempt {}/{} failed for tenant={}: {}",
                     attempt, MAX_RETRIES, tenantId, e.getMessage());
                 meterRegistry.counter("eudi.webhooks.failed", "tenant", tenantId).increment();
+                metricsService.recordWebhookDelivery("failed");
             }
         }
 

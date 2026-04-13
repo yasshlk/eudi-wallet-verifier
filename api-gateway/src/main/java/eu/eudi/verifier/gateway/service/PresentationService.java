@@ -56,6 +56,7 @@ public class PresentationService {
     private final ApiKeyResolver apiKeyResolver;
     private final QuotaService quotaService;
     private final MeterRegistry meterRegistry;
+    private final MetricsService metricsService;
     private final VerifierProperties properties;
     private final SigningKeyProvider signingKeyProvider;
     private final JdbcTemplate jdbc;
@@ -67,6 +68,7 @@ public class PresentationService {
             ApiKeyResolver apiKeyResolver,
             QuotaService quotaService,
             MeterRegistry meterRegistry,
+            MetricsService metricsService,
             VerifierProperties properties,
             SigningKeyProvider signingKeyProvider,
             JdbcTemplate jdbc,
@@ -76,6 +78,7 @@ public class PresentationService {
         this.apiKeyResolver = apiKeyResolver;
         this.quotaService = quotaService;
         this.meterRegistry = meterRegistry;
+        this.metricsService = metricsService;
         this.properties = properties;
         this.signingKeyProvider = signingKeyProvider;
         this.jdbc = jdbc;
@@ -239,11 +242,16 @@ public class PresentationService {
         stripeService.reportVerificationEvent(
             loadStripeCustomerId(tenantId), tenantId);
 
+        String credentialType = result.disclosedClaims() != null
+            ? result.disclosedClaims().credentialType() : null;
+        String verificationStatus = result.verified() ? "success" : "failure";
+        metricsService.recordVerification(tenantId, credentialType, verificationStatus);
+
         log.info("Wallet callback processed: session={} tenant={} verified={}",
             transactionId, tenantId, result.verified());
         meterRegistry.counter("verifier.callbacks.processed",
             "tenant", tenantId,
-            "result", result.verified() ? "success" : "failure").increment();
+            "result", verificationStatus).increment();
 
         return result;
     }

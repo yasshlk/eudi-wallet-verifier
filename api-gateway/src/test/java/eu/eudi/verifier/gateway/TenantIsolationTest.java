@@ -61,6 +61,7 @@ class TenantIsolationTest {
 
         service = new PresentationService(
             apiKeyResolver, quotaService, new SimpleMeterRegistry(),
+            new eu.eudi.verifier.gateway.service.MetricsService(new SimpleMeterRegistry()),
             properties, signingKeyProvider, jdbc, new ObjectMapper(), mock(VpTokenDispatcher.class),
             mock(eu.eudi.verifier.gateway.service.StripeService.class)
         );

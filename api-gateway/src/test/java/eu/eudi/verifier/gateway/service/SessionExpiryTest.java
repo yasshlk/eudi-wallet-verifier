@@ -75,6 +75,7 @@ class SessionExpiryTest {
 
         presentationService = new PresentationService(
             apiKeyResolver, quotaService, new SimpleMeterRegistry(),
+            new MetricsService(new SimpleMeterRegistry()),
             properties, signingKeyProvider, jdbc, new ObjectMapper(), vpTokenDispatcher,
             mock(eu.eudi.verifier.gateway.service.StripeService.class)
         );

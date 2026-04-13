@@ -38,7 +38,7 @@ class QuotaEnforcementAspectTest {
 
     @BeforeEach
     void setUp() {
-        aspect = new QuotaEnforcementAspect(quotaService, jdbc);
+        aspect = new QuotaEnforcementAspect(quotaService, jdbc, new eu.eudi.verifier.gateway.service.MetricsService(new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
     }
 
     @Test
