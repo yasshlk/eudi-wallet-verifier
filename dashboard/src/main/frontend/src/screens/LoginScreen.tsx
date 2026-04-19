@@ -17,7 +17,7 @@ export default function LoginScreen() {
       return
     }
     localStorage.setItem('eudi_api_key', trimmed)
-    navigate('/')
+    navigate('/dashboard')
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {

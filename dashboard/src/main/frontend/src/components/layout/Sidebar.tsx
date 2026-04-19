@@ -318,7 +318,7 @@ export default function Sidebar() {
           <button
             onClick={() => {
               localStorage.removeItem('eudi_api_key')
-              window.location.href = '/login'
+              window.location.href = '/'
             }}
             title={collapsed ? 'Sign out' : undefined}
             className={`

@@ -133,7 +133,7 @@ export default function SignupScreen() {
     navigator.clipboard.writeText(apiKey).catch(() => {})
     localStorage.setItem('eudi_api_key', apiKey)
     setCopied(true)
-    setTimeout(() => navigate('/'), 800)
+    setTimeout(() => navigate('/dashboard'), 800)
   }
 
   // ── Step: success ───────────────────────────────────────────────────────────
