@@ -1,0 +1,151 @@
+version: '3.9'
+
+# Production stack — requires a populated .env file (copy .env.example → .env)
+# Usage: docker-compose -f docker-compose.prod.yml up -d
+
+services:
+
+  # ── PostgreSQL 16 ─────────────────────────────────────────────────────────
+  postgres:
+    image: postgres:16-alpine
+    container_name: eudi-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB:       ${POSTGRES_DB}
+      POSTGRES_USER:     ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis 7 ────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: eudi-redis
+    restart: unless-stopped
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru --requirepass ${REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # ── API Gateway (Spring Boot) ──────────────────────────────────────────────
+  api-gateway:
+    image: ${REGISTRY:-ghcr.io/your-org}/eudi-api-gateway:${VERSION:-latest}
+    container_name: eudi-api-gateway
+    restart: unless-stopped
+    environment:
+      SPRING_DATASOURCE_URL:      jdbc:postgresql://postgres:5432/${POSTGRES_DB}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_DATA_REDIS_HOST:     redis
+      SPRING_DATA_REDIS_PORT:     6379
+      SPRING_DATA_REDIS_PASSWORD: ${REDIS_PASSWORD}
+      SPRING_PROFILES_ACTIVE:     prod
+      JWT_SIGNING_KEY:            ${JWT_SIGNING_KEY}
+      STRIPE_SECRET_KEY:          ${STRIPE_SECRET_KEY}
+      STRIPE_WEBHOOK_SECRET:      ${STRIPE_WEBHOOK_SECRET}
+      BREVO_API_KEY:              ${BREVO_API_KEY}
+      ADMIN_KEY_HASH:             ${ADMIN_KEY_HASH}
+      TRUST_LIST_REFRESH_INTERVAL_MS: ${TRUST_LIST_REFRESH_INTERVAL_MS:-3600000}
+      SANDBOX_ENABLED:            ${SANDBOX_ENABLED:-false}
+      JAVA_OPTS:                  "-Xms256m -Xmx512m -XX:+UseG1GC"
+    networks:
+      - internal
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 45s
+
+  # ── Dashboard (React → nginx) ──────────────────────────────────────────────
+  dashboard:
+    image: ${REGISTRY:-ghcr.io/your-org}/eudi-dashboard:${VERSION:-latest}
+    container_name: eudi-dashboard
+    restart: unless-stopped
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:80"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+  # ── Nginx (TLS termination + reverse proxy) ────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: eudi-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ../nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+    networks:
+      - internal
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+      dashboard:
+        condition: service_healthy
+    environment:
+      - DOMAIN=${DOMAIN}
+
+  # ── Prometheus ────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: eudi-prometheus
+    restart: unless-stopped
+    volumes:
+      - ../monitoring/prometheus-rules.yaml:/etc/prometheus/rules.yaml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.retention.time=30d'
+    networks:
+      - internal
+
+  # ── Grafana ────────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:latest
+    container_name: eudi-grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-changeme}
+      GF_SERVER_ROOT_URL:         https://${DOMAIN}/grafana
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ../monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/eudi.json:ro
+    networks:
+      - internal
+
+networks:
+  internal:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  prometheus_data:
+  grafana_data:
+  certbot_www:
