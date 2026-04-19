@@ -7,6 +7,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts
 
 COPY . .
+# public/docs/developer-guide.html is committed to the repo and ships with the build
 RUN npm run build
 
 # ── Serve stage ───────────────────────────────────────────────────────────────
