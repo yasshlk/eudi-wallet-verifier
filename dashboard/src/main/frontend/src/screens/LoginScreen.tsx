@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 
 export default function LoginScreen() {
   const navigate = useNavigate()
@@ -91,6 +91,14 @@ export default function LoginScreen() {
         {/* Privacy note */}
         <p className="text-center text-xs text-white/25 mt-4 leading-relaxed">
           Your key is stored locally and never sent to our servers
+        </p>
+
+        {/* Sign up link */}
+        <p className="text-center text-xs text-white/30 mt-3">
+          No account yet?{' '}
+          <Link to="/signup" className="text-emerald-400 hover:text-emerald-300 transition-colors">
+            Create one free
+          </Link>
         </p>
       </div>
     </div>
