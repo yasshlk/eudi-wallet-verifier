@@ -257,7 +257,7 @@ export default function LandingScreen() {
       </section>
 
       {/* ── How it works ────────────────────────────────────────────────── */}
-      <section id="how-it-works" className="pt-8 pb-24 px-6 border-t border-white/[0.06]">
+      <section id="how-it-works" className="pt-8 pb-24 px-6 border-t border-white/[0.06] scroll-mt-14">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-16">
             <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest mb-3">How it works</p>
@@ -277,7 +277,7 @@ export default function LandingScreen() {
       </section>
 
       {/* ── Features ────────────────────────────────────────────────────── */}
-      <section id="features" className="py-24 px-6 border-t border-white/[0.06]">
+      <section id="features" className="py-24 px-6 border-t border-white/[0.06] scroll-mt-14">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-16">
             <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest mb-3">Features</p>
@@ -303,7 +303,7 @@ export default function LandingScreen() {
       </section>
 
       {/* ── Pricing ─────────────────────────────────────────────────────── */}
-      <section id="pricing" className="py-24 px-6 border-t border-white/[0.06]">
+      <section id="pricing" className="py-24 px-6 border-t border-white/[0.06] scroll-mt-14">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-16">
             <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest mb-3">Pricing</p>

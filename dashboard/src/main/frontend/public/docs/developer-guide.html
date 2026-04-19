@@ -228,13 +228,6 @@
       <a class="nav-item" onclick="scrollTo('authentication')">Authentication</a>
     </div>
     <div class="nav-section">
-      <span class="nav-section-label">Business</span>
-      <a class="nav-item" onclick="scrollTo('business-guide')">Business Guide</a>
-      <a class="nav-item" onclick="scrollTo('pricing')">Pricing Plans</a>
-      <a class="nav-item" onclick="scrollTo('compliance')">Compliance &amp; GDPR</a>
-      <a class="nav-item" onclick="scrollTo('sla')">SLA</a>
-    </div>
-    <div class="nav-section">
       <span class="nav-section-label">Integration</span>
       <a class="nav-item" onclick="scrollTo('openid4vp-flow')">OpenID4VP Flow</a>
       <a class="nav-item" onclick="scrollTo('sdk-examples')">SDK Examples</a>
@@ -470,120 +463,6 @@ curl https://api.eudi-verifier.eu/v1/presentations/txn_01HX... \
       <h3>Tenant isolation</h3>
       <p>Every API key is scoped to a single tenant. PostgreSQL Row-Level Security (RLS) enforces complete data isolation —
       no tenant can ever query another tenant's sessions, logs, or claims, even in the event of an application bug.</p>
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════
-         BUSINESS GUIDE
-    ═══════════════════════════════════════════════════ -->
-    <div id="business-guide" class="section">
-      <h2>Business Guide</h2>
-      <p class="lead">Everything your compliance, legal, and procurement teams need to evaluate EUDI Verifier.</p>
-    </div>
-
-    <div id="pricing" class="section">
-      <h2>Pricing Plans</h2>
-
-      <div class="plan-grid">
-        <div class="plan-card">
-          <div class="plan-name">Starter</div>
-          <div class="plan-price">€149</div>
-          <div class="plan-period">/ month</div>
-          <div class="plan-feature">1,000 verifications/mo</div>
-          <div class="plan-feature">SD-JWT VC + mDoc</div>
-          <div class="plan-feature">Webhook delivery</div>
-          <div class="plan-feature">Email support</div>
-          <div class="plan-feature" style="color:var(--text-dim)">€0.20 / extra verification</div>
-        </div>
-        <div class="plan-card featured">
-          <div class="plan-name" style="color:var(--accent)">Growth ★</div>
-          <div class="plan-price">€499</div>
-          <div class="plan-period">/ month</div>
-          <div class="plan-feature">10,000 verifications/mo</div>
-          <div class="plan-feature">All credential formats</div>
-          <div class="plan-feature">Webhook + ACPR audit export</div>
-          <div class="plan-feature">Priority email support</div>
-          <div class="plan-feature">Multi-environment keys</div>
-          <div class="plan-feature" style="color:var(--text-dim)">€0.10 / extra verification</div>
-        </div>
-        <div class="plan-card">
-          <div class="plan-name">Scale</div>
-          <div class="plan-price">€1,499</div>
-          <div class="plan-period">/ month</div>
-          <div class="plan-feature">100,000 verifications/mo</div>
-          <div class="plan-feature">All formats + custom DCQL</div>
-          <div class="plan-feature">SLA 99.9% uptime</div>
-          <div class="plan-feature">Dedicated Slack support</div>
-          <div class="plan-feature">Sovereign Add-on available</div>
-          <div class="plan-feature" style="color:var(--text-dim)">€0.05 / extra verification</div>
-        </div>
-        <div class="plan-card">
-          <div class="plan-name">Enterprise</div>
-          <div class="plan-price" style="font-size:18px">Custom</div>
-          <div class="plan-period">contact sales</div>
-          <div class="plan-feature">Unlimited volume</div>
-          <div class="plan-feature">On-prem / VPC deployment</div>
-          <div class="plan-feature">SLA 99.99% + credits</div>
-          <div class="plan-feature">Dedicated CSM</div>
-          <div class="plan-feature">DORA evidence pack</div>
-          <div class="plan-feature">Custom DPA</div>
-        </div>
-      </div>
-
-      <h3>Sovereign Add-on (+€500/mo on Scale+)</h3>
-      <p>Infrastructure deployed exclusively on <strong>OVHcloud SecNumCloud</strong> (Paris / Gravelines).
-      Data never leaves French territory. Required for some ACPR and ANSSI-regulated workloads.</p>
-    </div>
-
-    <div id="compliance" class="section">
-      <h2>Compliance &amp; GDPR</h2>
-
-      <h3>ACPR Article L.561-12 CMF</h3>
-      <p>EUDI Verifier produces audit-ready exports compatible with the French anti-money-laundering
-      due-diligence obligations under Article L.561-12 of the Monetary and Financial Code. The Audit Export
-      screen generates date-ranged, credential-type-filtered exports in JSON or CSV with all fields
-      required by ACPR inspectors.</p>
-
-      <div class="callout info">
-        <div class="callout-title">Audit Export</div>
-        Available on Growth plan and above. Navigate to <strong>Dashboard → Audit Export</strong>
-        to generate compliance exports. Exports are signed with your tenant's audit key.
-      </div>
-
-      <h3>GDPR commitments</h3>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Principle</th><th>Implementation</th></tr></thead>
-          <tbody>
-            <tr><td>Data minimisation</td><td>Only the claims you request in your <code>presentation_definition</code> are returned. Raw VP tokens are never stored.</td></tr>
-            <tr><td>Purpose limitation</td><td>Claims are tied to a transaction ID with a TTL. No cross-transaction correlation.</td></tr>
-            <tr><td>Storage limitation</td><td>Verification session data expires after 24 hours. Claims purged after 7 days.</td></tr>
-            <tr><td>Data localisation</td><td>Default: AWS eu-west-3 (Paris). Sovereign Add-on: OVHcloud SecNumCloud FR.</td></tr>
-            <tr><td>Right to erasure</td><td><code>DELETE /v1/sessions/{id}</code> immediately removes all claims.</td></tr>
-            <tr><td>Sub-processor list</td><td>AWS, OVHcloud (optional), Stripe (billing), Brevo (transactional email).</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <h3>EU LOTL Trust Validation</h3>
-      <p>Every issuer certificate is validated against the EU Trust Service Status List (EU LOTL) fetched from
-      the European Commission every hour. XMLDSig is verified with the official ETSI signing certificate.
-      Fallback DIDs are loaded into the trust cache if the LOTL fetch fails.</p>
-    </div>
-
-    <div id="sla" class="section">
-      <h2>Service Level Agreement</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Plan</th><th>Uptime SLA</th><th>p95 Latency</th><th>Support response</th><th>Credits</th></tr></thead>
-          <tbody>
-            <tr><td>Starter</td><td>99.5%</td><td>&lt; 3s</td><td>Next business day</td><td>—</td></tr>
-            <tr><td>Growth</td><td>99.9%</td><td>&lt; 2s</td><td>4 business hours</td><td>10% for each 0.1% below SLA</td></tr>
-            <tr><td>Scale</td><td>99.9%</td><td>&lt; 2s</td><td>2 business hours</td><td>25% for each 0.1% below SLA</td></tr>
-            <tr><td>Enterprise</td><td>99.99%</td><td>&lt; 1s</td><td>30 minutes (P1)</td><td>Negotiated</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>SLA is measured monthly. Scheduled maintenance windows (announced 48h in advance) are excluded.</p>
     </div>
 
     <!-- ═══════════════════════════════════════════════════
