@@ -2,6 +2,9 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AdminAuthProvider } from './contexts/AdminAuthContext'
 import Sidebar from './components/layout/Sidebar'
 import TopBar from './components/layout/TopBar'
+import LandingScreen from './screens/LandingScreen'
+import LoginScreen from './screens/LoginScreen'
+import SignupScreen from './screens/SignupScreen'
 import OverviewScreen from './screens/OverviewScreen'
 import ApiKeysScreen from './screens/ApiKeysScreen'
 import VerificationLogScreen from './screens/VerificationLogScreen'
@@ -12,10 +15,8 @@ import SandboxScreen from './screens/SandboxScreen'
 import AdminTenantsScreen from './screens/admin/AdminTenantsScreen'
 import AdminTenantDetailScreen from './screens/admin/AdminTenantDetailScreen'
 import AdminUsageOverviewScreen from './screens/admin/AdminUsageOverviewScreen'
-import LoginScreen from './screens/LoginScreen'
-import SignupScreen from './screens/SignupScreen'
 
-// ── Auth guard ─────────────────────────────────────────────────────────────
+// ── Auth guard ─────────────────────────────────────────────────────────────────
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const key = localStorage.getItem('eudi_api_key')
@@ -23,20 +24,22 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
-// ── App ────────────────────────────────────────────────────────────────────
+// ── App ────────────────────────────────────────────────────────────────────────
 
 export default function App() {
   return (
     <BrowserRouter>
       <AdminAuthProvider>
         <Routes>
-          {/* Public routes */}
+
+          {/* ── Public routes ──────────────────────────────────────────── */}
+          <Route path="/" element={<LandingScreen />} />
           <Route path="/login" element={<LoginScreen />} />
           <Route path="/signup" element={<SignupScreen />} />
 
-          {/* Protected routes — require API key */}
+          {/* ── Dashboard — requires API key ───────────────────────────── */}
           <Route
-            path="/*"
+            path="/dashboard/*"
             element={
               <ProtectedRoute>
                 <div className="flex h-full bg-bg-primary">
@@ -52,8 +55,8 @@ export default function App() {
                         <Route path="/audit-export" element={<AuditExportScreen />} />
                         <Route path="/billing" element={<BillingScreen />} />
                         <Route path="/sandbox" element={<SandboxScreen />} />
-                        {/* Admin routes */}
-                        <Route path="/admin" element={<Navigate to="/admin/tenants" replace />} />
+                        {/* Admin */}
+                        <Route path="/admin" element={<Navigate to="/dashboard/admin/tenants" replace />} />
                         <Route path="/admin/tenants" element={<AdminTenantsScreen />} />
                         <Route path="/admin/tenants/:id" element={<AdminTenantDetailScreen />} />
                         <Route path="/admin/usage" element={<AdminUsageOverviewScreen />} />
@@ -64,6 +67,16 @@ export default function App() {
               </ProtectedRoute>
             }
           />
+
+          {/* Legacy redirects — old routes still work */}
+          <Route path="/api-keys" element={<Navigate to="/dashboard/api-keys" replace />} />
+          <Route path="/verification-log" element={<Navigate to="/dashboard/verification-log" replace />} />
+          <Route path="/webhook" element={<Navigate to="/dashboard/webhook" replace />} />
+          <Route path="/audit-export" element={<Navigate to="/dashboard/audit-export" replace />} />
+          <Route path="/billing" element={<Navigate to="/dashboard/billing" replace />} />
+          <Route path="/sandbox" element={<Navigate to="/dashboard/sandbox" replace />} />
+          <Route path="/admin/*" element={<Navigate to="/dashboard/admin/tenants" replace />} />
+
         </Routes>
       </AdminAuthProvider>
     </BrowserRouter>
