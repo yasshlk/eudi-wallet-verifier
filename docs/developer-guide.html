@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EUDI Wallet Verifier — Docs</title>
+  <style>
+    :root {
+      --bg: #0a0e1a;
+      --surface: #0d1424;
+      --surface-2: #111827;
+      --surface-3: #1a2035;
+      --border: #1e2d45;
+      --border-subtle: #182036;
+      --text: #e2e8f0;
+      --text-muted: #8899b4;
+      --text-dim: #4a5a75;
+      --accent: #10b981;
+      --accent-dim: rgba(16,185,129,0.12);
+      --accent-glow: rgba(16,185,129,0.06);
+      --blue: #3b82f6;
+      --blue-dim: rgba(59,130,246,0.12);
+      --red: #f87171;
+      --red-dim: rgba(248,113,113,0.1);
+      --yellow: #fbbf24;
+      --yellow-dim: rgba(251,191,36,0.1);
+      --purple: #a78bfa;
+      --purple-dim: rgba(167,139,250,0.1);
+      --orange: #fb923c;
+      --font-mono: 'JetBrains Mono','Fira Code',monospace;
+      --font-sans: 'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+      --sidebar-w: 272px;
+      --header-h: 56px;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:var(--font-sans);font-size:15px;line-height:1.75}
+    a{color:var(--accent);text-decoration:none}
+    a:hover{text-decoration:underline}
+    code{font-family:var(--font-mono);font-size:0.85em;background:var(--surface-3);padding:2px 6px;border-radius:4px;color:#93c5fd}
+    pre{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px 22px;overflow-x:auto;position:relative;margin:1.2em 0}
+    pre code{background:none;padding:0;color:#cbd5e1;font-size:13px;line-height:1.65}
+
+    /* ── Header ── */
+    .header{position:fixed;top:0;left:0;right:0;height:var(--header-h);background:rgba(10,14,26,0.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border-subtle);display:flex;align-items:center;padding:0 24px;gap:16px;z-index:100}
+    .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--text)}
+    .logo-icon{width:28px;height:28px;background:linear-gradient(135deg,#10b981,#059669);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px}
+    .logo-badge{font-size:11px;background:var(--accent-dim);color:var(--accent);padding:2px 8px;border-radius:20px;font-weight:600;border:1px solid rgba(16,185,129,0.2)}
+    .header-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+    .search-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;display:flex;align-items:center;gap:8px;width:220px;cursor:text}
+    .search-box input{background:none;border:none;color:var(--text);font-size:13px;outline:none;width:100%}
+    .search-box input::placeholder{color:var(--text-dim)}
+    .search-kbd{font-size:11px;color:var(--text-dim);background:var(--surface-3);padding:1px 5px;border-radius:4px;border:1px solid var(--border)}
+    .header-link{font-size:13px;color:var(--text-muted);padding:5px 10px;border-radius:6px;transition:color .15s,background .15s}
+    .header-link:hover{color:var(--text);background:var(--surface-2);text-decoration:none}
+
+    /* ── Layout ── */
+    .layout{display:flex;margin-top:var(--header-h);min-height:calc(100vh - var(--header-h))}
+    .sidebar{width:var(--sidebar-w);flex-shrink:0;position:fixed;top:var(--header-h);bottom:0;overflow-y:auto;border-right:1px solid var(--border-subtle);padding:20px 0 40px}
+    .sidebar::-webkit-scrollbar{width:4px}
+    .sidebar::-webkit-scrollbar-thumb{background:var(--border)}
+    .main{margin-left:var(--sidebar-w);flex:1;max-width:860px;padding:48px 56px 100px}
+    .toc-right{width:220px;flex-shrink:0;position:sticky;top:calc(var(--header-h) + 24px);max-height:calc(100vh - var(--header-h) - 48px);overflow-y:auto;padding:0 0 0 24px;align-self:flex-start;display:none}
+    @media(min-width:1200px){.toc-right{display:block}}
+
+    /* ── Sidebar nav ── */
+    .nav-section{padding:0 12px 4px}
+    .nav-section-label{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-dim);padding:14px 8px 6px;display:block}
+    .nav-item{display:block;padding:6px 10px;border-radius:6px;font-size:13.5px;color:var(--text-muted);transition:all .15s;cursor:pointer;border:none;background:none;width:100%;text-align:left}
+    .nav-item:hover{color:var(--text);background:var(--surface-2);text-decoration:none}
+    .nav-item.active{color:var(--accent);background:var(--accent-dim)}
+    .nav-sub{padding-left:16px}
+    .nav-sub .nav-item{font-size:13px;padding:4px 10px}
+
+    /* ── Content ── */
+    .section{padding-top:16px;border-top:1px solid var(--border-subtle);margin-top:56px}
+    .section:first-child{border-top:none;margin-top:0}
+    h1{font-size:32px;font-weight:800;letter-spacing:-.5px;line-height:1.2;margin-bottom:12px;color:#f1f5f9}
+    h2{font-size:22px;font-weight:700;color:#f1f5f9;margin:44px 0 14px;padding-top:8px}
+    h3{font-size:16px;font-weight:700;color:#e2e8f0;margin:28px 0 10px}
+    h4{font-size:14px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin:20px 0 8px}
+    p{margin-bottom:14px;color:#c4d0e3}
+    ul,ol{padding-left:22px;margin-bottom:14px;color:#c4d0e3}
+    li{margin-bottom:4px}
+    .lead{font-size:17px;color:var(--text-muted);line-height:1.65;margin-bottom:24px}
+
+    /* ── Cards / callouts ── */
+    .callout{border-left:3px solid;padding:14px 18px;border-radius:0 8px 8px 0;margin:18px 0;font-size:14px}
+    .callout.info{border-color:var(--blue);background:var(--blue-dim)}
+    .callout.tip{border-color:var(--accent);background:var(--accent-dim)}
+    .callout.warn{border-color:var(--yellow);background:var(--yellow-dim)}
+    .callout.danger{border-color:var(--red);background:var(--red-dim)}
+    .callout-title{font-weight:700;margin-bottom:4px;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+    .callout.info .callout-title{color:var(--blue)}
+    .callout.tip .callout-title{color:var(--accent)}
+    .callout.warn .callout-title{color:var(--yellow)}
+    .callout.danger .callout-title{color:var(--red)}
+
+    /* ── Tables ── */
+    .table-wrap{overflow-x:auto;margin:16px 0}
+    table{width:100%;border-collapse:collapse;font-size:13.5px}
+    th{text-align:left;padding:9px 14px;background:var(--surface);border-bottom:2px solid var(--border);color:var(--text-muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+    td{padding:9px 14px;border-bottom:1px solid var(--border-subtle);color:#c4d0e3;vertical-align:top}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(255,255,255,.015)}
+
+    /* ── Tabs ── */
+    .tabs{margin:18px 0}
+    .tab-list{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:10px 10px 0 0;padding:6px 6px 0;border-bottom:none}
+    .tab-btn{padding:7px 16px;border-radius:7px 7px 0 0;border:none;background:none;color:var(--text-muted);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;font-family:var(--font-sans)}
+    .tab-btn.active{background:var(--surface-3);color:var(--text)}
+    .tab-btn:hover:not(.active){color:var(--text)}
+    .tab-content{display:none}
+    .tab-content.active{display:block}
+    .tab-content pre{border-radius:0 0 10px 10px;margin-top:0;border-top:1px solid var(--border)}
+
+    /* ── Code copy button ── */
+    .copy-btn{position:absolute;top:10px;right:12px;background:var(--surface-3);border:1px solid var(--border);color:var(--text-muted);font-size:11px;padding:4px 10px;border-radius:5px;cursor:pointer;font-family:var(--font-sans);transition:all .15s}
+    .copy-btn:hover{color:var(--text);border-color:var(--accent)}
+    .copy-btn.copied{color:var(--accent);border-color:var(--accent)}
+
+    /* ── Badges / pills ── */
+    .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:.03em;vertical-align:middle}
+    .badge-get{background:rgba(59,130,246,.18);color:#93c5fd}
+    .badge-post{background:rgba(16,185,129,.18);color:#6ee7b7}
+    .badge-put{background:rgba(251,191,36,.15);color:#fde68a}
+    .badge-delete{background:rgba(248,113,113,.15);color:#fca5a5}
+    .badge-new{background:rgba(167,139,250,.15);color:#c4b5fd}
+
+    /* ── API endpoint block ── */
+    .endpoint{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin:20px 0;overflow:hidden}
+    .endpoint-header{padding:14px 18px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border-subtle)}
+    .endpoint-path{font-family:var(--font-mono);font-size:14px;color:var(--text)}
+    .endpoint-desc{padding:14px 18px;font-size:14px;color:var(--text-muted)}
+    .endpoint-body{padding:0 18px 16px}
+
+    /* ── Steps ── */
+    .steps{margin:20px 0}
+    .step{display:flex;gap:18px;margin-bottom:28px}
+    .step-num{width:28px;height:28px;border-radius:50%;background:var(--accent-dim);border:1.5px solid var(--accent);color:var(--accent);font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px}
+    .step-body h3{margin-top:0;margin-bottom:6px}
+
+    /* ── Plan cards ── */
+    .plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:20px 0}
+    .plan-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px}
+    .plan-card.featured{border-color:var(--accent);background:linear-gradient(135deg,rgba(16,185,129,.08),var(--surface))}
+    .plan-name{font-weight:800;font-size:15px;margin-bottom:4px}
+    .plan-price{font-size:24px;font-weight:800;color:var(--accent);line-height:1}
+    .plan-period{font-size:12px;color:var(--text-dim);margin-bottom:12px}
+    .plan-feature{font-size:13px;color:var(--text-muted);padding:3px 0;display:flex;gap:6px}
+    .plan-feature::before{content:'✓';color:var(--accent);font-weight:700}
+
+    /* ── Metric cards ── */
+    .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:16px 0}
+    .metric-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px}
+    .metric-name{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);margin-bottom:4px}
+    .metric-value{font-family:var(--font-mono);font-size:13px;color:var(--blue)}
+    .metric-desc{font-size:12px;color:var(--text-muted);margin-top:4px}
+
+    /* ── Flow diagram ── */
+    .flow{display:flex;flex-wrap:wrap;gap:0;margin:20px 0;align-items:stretch}
+    .flow-step{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px;flex:1;min-width:120px;text-align:center;font-size:12px;position:relative}
+    .flow-step .actor{font-weight:700;font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+    .flow-step .msg{color:var(--text);font-size:12px}
+    .flow-arrow{display:flex;align-items:center;color:var(--border);padding:0 6px;font-size:18px}
+
+    /* ── Page header gradient ── */
+    .page-hero{background:linear-gradient(135deg,rgba(16,185,129,.06) 0%,transparent 60%);border:1px solid var(--border-subtle);border-radius:14px;padding:32px 36px;margin-bottom:40px}
+    .page-hero h1{margin-bottom:8px}
+
+    /* ── Right TOC ── */
+    .toc-right .toc-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text-dim);margin-bottom:10px}
+    .toc-right a{display:block;font-size:12.5px;color:var(--text-dim);padding:3px 0;transition:color .15s}
+    .toc-right a:hover{color:var(--text);text-decoration:none}
+    .toc-right a.active{color:var(--accent)}
+
+    /* ── Hamburger for mobile ── */
+    .hamburger{display:none;background:none;border:none;color:var(--text);cursor:pointer;padding:4px;font-size:18px}
+    @media(max-width:768px){
+      .hamburger{display:block}
+      .sidebar{transform:translateX(-100%);transition:transform .25s;z-index:90}
+      .sidebar.open{transform:none}
+      .main{margin-left:0;padding:32px 20px 80px}
+    }
+
+    /* ── Misc ── */
+    .divider{border:none;border-top:1px solid var(--border-subtle);margin:40px 0}
+    .tag-row{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+    .tag{font-size:12px;padding:3px 10px;border-radius:20px;background:var(--surface-3);color:var(--text-muted);border:1px solid var(--border)}
+    .breadcrumb{font-size:13px;color:var(--text-dim);margin-bottom:20px}
+    .breadcrumb span{color:var(--text-muted)}
+  </style>
+</head>
+<body>
+
+<!-- ── Header ── -->
+<header class="header">
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+  <div class="logo">
+    <div class="logo-icon">✓</div>
+    EUDI Verifier
+    <span class="logo-badge">v0.1 MVP</span>
+  </div>
+  <nav style="display:flex;gap:4px;margin-left:32px">
+    <a href="#introduction" class="header-link">Docs</a>
+    <a href="#api-reference" class="header-link">API</a>
+    <a href="#quickstart" class="header-link">Quick Start</a>
+    <a href="#changelog" class="header-link">Changelog</a>
+  </nav>
+  <div class="header-right">
+    <div class="search-box">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="color:var(--text-dim)"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" placeholder="Search docs…" id="searchInput" oninput="filterNav(this.value)" />
+      <span class="search-kbd">⌘K</span>
+    </div>
+    <a href="https://github.com/eudi-wallet" class="header-link" style="font-size:14px">GitHub ↗</a>
+  </div>
+</header>
+
+<!-- ── Layout ── -->
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <nav class="sidebar" id="sidebar">
+    <div class="nav-section">
+      <span class="nav-section-label">Get Started</span>
+      <a class="nav-item active" onclick="scrollTo('introduction')">Introduction</a>
+      <a class="nav-item" onclick="scrollTo('quickstart')">Quick Start</a>
+      <a class="nav-item" onclick="scrollTo('authentication')">Authentication</a>
+    </div>
+    <div class="nav-section">
+      <span class="nav-section-label">Business</span>
+      <a class="nav-item" onclick="scrollTo('business-guide')">Business Guide</a>
+      <a class="nav-item" onclick="scrollTo('pricing')">Pricing Plans</a>
+      <a class="nav-item" onclick="scrollTo('compliance')">Compliance &amp; GDPR</a>
+      <a class="nav-item" onclick="scrollTo('sla')">SLA</a>
+    </div>
+    <div class="nav-section">
+      <span class="nav-section-label">Integration</span>
+      <a class="nav-item" onclick="scrollTo('openid4vp-flow')">OpenID4VP Flow</a>
+      <a class="nav-item" onclick="scrollTo('sdk-examples')">SDK Examples</a>
+      <a class="nav-item" onclick="scrollTo('webhooks')">Webhooks</a>
+      <a class="nav-item" onclick="scrollTo('sandbox')">Sandbox Mode</a>
+    </div>
+    <div class="nav-section">
+      <span class="nav-section-label">API Reference</span>
+      <a class="nav-item" onclick="scrollTo('api-reference')">Overview</a>
+      <a class="nav-item nav-sub" onclick="scrollTo('api-transactions')">Transactions</a>
+      <a class="nav-item nav-sub" onclick="scrollTo('api-results')">Results</a>
+      <a class="nav-item nav-sub" onclick="scrollTo('api-webhooks-api')">Webhooks Config</a>
+      <a class="nav-item nav-sub" onclick="scrollTo('api-audit')">Audit Export</a>
+      <a class="nav-item nav-sub" onclick="scrollTo('api-errors')">Error Codes</a>
+    </div>
+    <div class="nav-section">
+      <span class="nav-section-label">Architecture</span>
+      <a class="nav-item" onclick="scrollTo('architecture')">System Architecture</a>
+      <a class="nav-item" onclick="scrollTo('backend-reference')">Backend Reference</a>
+      <a class="nav-item" onclick="scrollTo('database-schema')">Database Schema</a>
+      <a class="nav-item" onclick="scrollTo('security-controls')">Security Controls</a>
+    </div>
+    <div class="nav-section">
+      <span class="nav-section-label">Operations</span>
+      <a class="nav-item" onclick="scrollTo('monitoring')">Monitoring</a>
+      <a class="nav-item" onclick="scrollTo('local-dev')">Local Development</a>
+      <a class="nav-item" onclick="scrollTo('deployment')">Deployment</a>
+      <a class="nav-item" onclick="scrollTo('changelog')">Changelog</a>
+    </div>
+  </nav>
+
+  <!-- ── Main content ── -->
+  <main class="main" id="main">
+
+    <!-- ═══════════════════════════════════════════════════
+         INTRODUCTION
+    ═══════════════════════════════════════════════════ -->
+    <div id="introduction" class="section" style="margin-top:0;border-top:none">
+      <div class="page-hero">
+        <h1>EUDI Wallet Verifier</h1>
+        <p class="lead">
+          A B2B SaaS REST API for verifying eIDAS 2.0 digital credentials —
+          SD-JWT VC, ISO 18013-5 mDoc, and OpenID4VP — designed for French banks
+          and regulated entities that need fast, compliant identity verification.
+        </p>
+        <div class="tag-row">
+          <span class="tag">eIDAS 2.0</span>
+          <span class="tag">OpenID4VP</span>
+          <span class="tag">SD-JWT VC</span>
+          <span class="tag">ISO 18013-5</span>
+          <span class="tag">RGPD compliant</span>
+          <span class="tag">ACPR Article L.561-12</span>
+        </div>
+      </div>
+
+      <h2>What is EUDI Verifier?</h2>
+      <p>
+        The EU Digital Identity (EUDI) Wallet regulation (eIDAS 2.0, ARF 1.4) requires
+        banks, insurers, and regulated services to accept digital identity credentials
+        from European wallet apps. EUDI Verifier handles the full OpenID4VP verification
+        protocol so your backend only needs to call one REST endpoint.
+      </p>
+
+      <h3>Supported credential formats</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Format</th><th>Standard</th><th>Use case</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><code>sd-jwt-vc</code></td><td>IETF SD-JWT VC draft-08</td><td>PID, address, age attestation</td><td><span class="badge badge-new">GA</span></td></tr>
+            <tr><td><code>mso-mdoc</code></td><td>ISO 18013-5 / ISO 18013-7</td><td>mDL, national ID cards</td><td><span class="badge badge-new">GA</span></td></tr>
+            <tr><td><code>jwt-vp</code></td><td>W3C VC 2.0 (JWT envelope)</td><td>Legacy VC interop</td><td><span class="badge" style="background:var(--yellow-dim);color:var(--yellow)">Beta</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>How it works in 3 steps</h3>
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h3>Create a verification transaction</h3>
+            <p>Call <code>POST /v1/presentations</code> with a presentation definition describing which credentials you need. Receive a <code>request_uri</code> and a QR code.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h3>User scans with their wallet</h3>
+            <p>Your UI displays the QR code. The EUDI wallet app scans it, fetches the signed JAR, and sends a VP token response directly to our callback endpoint.</p>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h3>Receive the verified result</h3>
+            <p>Poll <code>GET /v1/presentations/{id}</code> or receive a webhook. We return the extracted claims — never the raw credential — for GDPR compliance.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         QUICK START
+    ═══════════════════════════════════════════════════ -->
+    <div id="quickstart" class="section">
+      <h2>Quick Start</h2>
+      <p class="lead">Go from zero to your first verified credential in under 10 minutes.</p>
+
+      <div class="callout tip">
+        <div class="callout-title">Sandbox first</div>
+        Use API key <code>sk_test_demo_key</code> to test without a real EUDI wallet.
+        The sandbox accepts test scenarios like <code>?scenario=happy_path</code>.
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <h3>Get your API key</h3>
+            <p>Sign in to the <a href="#">Dashboard</a>, navigate to <strong>API Keys</strong>, and create a key. Keep it secret — it authenticates every request.</p>
+            <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>Authorization: Bearer sk_live_YOUR_KEY_HERE</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <h3>Create a verification transaction</h3>
+            <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>curl -X POST https://api.eudi-verifier.eu/v1/presentations \
+  -H "Authorization: Bearer sk_test_demo_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "presentation_definition": {
+      "id": "pid-age-check",
+      "input_descriptors": [{
+        "id": "pid",
+        "format": {"sd-jwt-vc": {"alg": ["ES256"]}},
+        "constraints": {
+          "fields": [
+            {"path": ["$.age_over_18"], "filter": {"type": "boolean", "const": true}},
+            {"path": ["$.given_name"]},
+            {"path": ["$.family_name"]}
+          ]
+        }
+      }]
+    },
+    "nonce": "n-0S6_WzA2Mj",
+    "response_mode": "direct_post",
+    "embed_mode": "by_reference"
+  }'</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">3</div>
+          <div class="step-body">
+            <h3>Display the QR code</h3>
+            <p>The response includes a <code>qr_code</code> field (base64 PNG, 300×300). Embed it directly:</p>
+            <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>&lt;!-- Response contains: --&gt;
+{
+  "transaction_id": "txn_01HX...",
+  "request_uri": "openid4vp://authorize?client_id=...&amp;request_uri=...",
+  "qr_code": "data:image/png;base64,iVBOR...",
+  "expires_at": "2026-04-17T15:30:00Z",
+  "state": "pending"
+}
+
+&lt;!-- Display in your page: --&gt;
+&lt;img src="${response.qr_code}" alt="Scan with EUDI Wallet" width="300" /&gt;</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">4</div>
+          <div class="step-body">
+            <h3>Poll for result (or use webhooks)</h3>
+            <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code># Poll every 2s until state != 'pending'
+curl https://api.eudi-verifier.eu/v1/presentations/txn_01HX... \
+  -H "Authorization: Bearer sk_test_demo_key"
+
+# Response when verified:
+{
+  "transaction_id": "txn_01HX...",
+  "state": "completed",
+  "verified": true,
+  "credential_type": "eu.europa.ec.eudi.pid.1",
+  "claims": {
+    "given_name": "Maria",
+    "family_name": "Müller",
+    "age_over_18": true
+  },
+  "verified_at": "2026-04-17T14:22:11Z"
+}</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-num">5</div>
+          <div class="step-body">
+            <h3>Grant or deny access</h3>
+            <p>Use the returned <code>claims</code> to make your authorization decision. Claims are extracted and returned but the raw credential is never stored.</p>
+            <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>if (result.verified && result.claims.age_over_18 === true) {
+  grantAccess(user);
+} else {
+  denyAccess("Age verification failed");
+}</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         AUTHENTICATION
+    ═══════════════════════════════════════════════════ -->
+    <div id="authentication" class="section">
+      <h2>Authentication</h2>
+      <p>All API requests must include your API key in the <code>Authorization</code> header as a Bearer token.</p>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>Authorization: Bearer sk_live_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx</code></pre>
+
+      <h3>Key types</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Prefix</th><th>Environment</th><th>Behaviour</th></tr></thead>
+          <tbody>
+            <tr><td><code>sk_live_</code></td><td>Production</td><td>Real quotas, billing, EU LOTL trust validation</td></tr>
+            <tr><td><code>sk_test_</code></td><td>Sandbox</td><td>Unlimited verifications, test scenarios, no billing</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout warn">
+        <div class="callout-title">Keep keys secret</div>
+        Never expose live keys in frontend JavaScript or public repositories. Use environment variables server-side.
+        Rotate compromised keys immediately from the Dashboard.
+      </div>
+
+      <h3>Tenant isolation</h3>
+      <p>Every API key is scoped to a single tenant. PostgreSQL Row-Level Security (RLS) enforces complete data isolation —
+      no tenant can ever query another tenant's sessions, logs, or claims, even in the event of an application bug.</p>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         BUSINESS GUIDE
+    ═══════════════════════════════════════════════════ -->
+    <div id="business-guide" class="section">
+      <h2>Business Guide</h2>
+      <p class="lead">Everything your compliance, legal, and procurement teams need to evaluate EUDI Verifier.</p>
+    </div>
+
+    <div id="pricing" class="section">
+      <h2>Pricing Plans</h2>
+
+      <div class="plan-grid">
+        <div class="plan-card">
+          <div class="plan-name">Starter</div>
+          <div class="plan-price">€149</div>
+          <div class="plan-period">/ month</div>
+          <div class="plan-feature">1,000 verifications/mo</div>
+          <div class="plan-feature">SD-JWT VC + mDoc</div>
+          <div class="plan-feature">Webhook delivery</div>
+          <div class="plan-feature">Email support</div>
+          <div class="plan-feature" style="color:var(--text-dim)">€0.20 / extra verification</div>
+        </div>
+        <div class="plan-card featured">
+          <div class="plan-name" style="color:var(--accent)">Growth ★</div>
+          <div class="plan-price">€499</div>
+          <div class="plan-period">/ month</div>
+          <div class="plan-feature">10,000 verifications/mo</div>
+          <div class="plan-feature">All credential formats</div>
+          <div class="plan-feature">Webhook + ACPR audit export</div>
+          <div class="plan-feature">Priority email support</div>
+          <div class="plan-feature">Multi-environment keys</div>
+          <div class="plan-feature" style="color:var(--text-dim)">€0.10 / extra verification</div>
+        </div>
+        <div class="plan-card">
+          <div class="plan-name">Scale</div>
+          <div class="plan-price">€1,499</div>
+          <div class="plan-period">/ month</div>
+          <div class="plan-feature">100,000 verifications/mo</div>
+          <div class="plan-feature">All formats + custom DCQL</div>
+          <div class="plan-feature">SLA 99.9% uptime</div>
+          <div class="plan-feature">Dedicated Slack support</div>
+          <div class="plan-feature">Sovereign Add-on available</div>
+          <div class="plan-feature" style="color:var(--text-dim)">€0.05 / extra verification</div>
+        </div>
+        <div class="plan-card">
+          <div class="plan-name">Enterprise</div>
+          <div class="plan-price" style="font-size:18px">Custom</div>
+          <div class="plan-period">contact sales</div>
+          <div class="plan-feature">Unlimited volume</div>
+          <div class="plan-feature">On-prem / VPC deployment</div>
+          <div class="plan-feature">SLA 99.99% + credits</div>
+          <div class="plan-feature">Dedicated CSM</div>
+          <div class="plan-feature">DORA evidence pack</div>
+          <div class="plan-feature">Custom DPA</div>
+        </div>
+      </div>
+
+      <h3>Sovereign Add-on (+€500/mo on Scale+)</h3>
+      <p>Infrastructure deployed exclusively on <strong>OVHcloud SecNumCloud</strong> (Paris / Gravelines).
+      Data never leaves French territory. Required for some ACPR and ANSSI-regulated workloads.</p>
+    </div>
+
+    <div id="compliance" class="section">
+      <h2>Compliance &amp; GDPR</h2>
+
+      <h3>ACPR Article L.561-12 CMF</h3>
+      <p>EUDI Verifier produces audit-ready exports compatible with the French anti-money-laundering
+      due-diligence obligations under Article L.561-12 of the Monetary and Financial Code. The Audit Export
+      screen generates date-ranged, credential-type-filtered exports in JSON or CSV with all fields
+      required by ACPR inspectors.</p>
+
+      <div class="callout info">
+        <div class="callout-title">Audit Export</div>
+        Available on Growth plan and above. Navigate to <strong>Dashboard → Audit Export</strong>
+        to generate compliance exports. Exports are signed with your tenant's audit key.
+      </div>
+
+      <h3>GDPR commitments</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Principle</th><th>Implementation</th></tr></thead>
+          <tbody>
+            <tr><td>Data minimisation</td><td>Only the claims you request in your <code>presentation_definition</code> are returned. Raw VP tokens are never stored.</td></tr>
+            <tr><td>Purpose limitation</td><td>Claims are tied to a transaction ID with a TTL. No cross-transaction correlation.</td></tr>
+            <tr><td>Storage limitation</td><td>Verification session data expires after 24 hours. Claims purged after 7 days.</td></tr>
+            <tr><td>Data localisation</td><td>Default: AWS eu-west-3 (Paris). Sovereign Add-on: OVHcloud SecNumCloud FR.</td></tr>
+            <tr><td>Right to erasure</td><td><code>DELETE /v1/sessions/{id}</code> immediately removes all claims.</td></tr>
+            <tr><td>Sub-processor list</td><td>AWS, OVHcloud (optional), Stripe (billing), Brevo (transactional email).</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>EU LOTL Trust Validation</h3>
+      <p>Every issuer certificate is validated against the EU Trust Service Status List (EU LOTL) fetched from
+      the European Commission every hour. XMLDSig is verified with the official ETSI signing certificate.
+      Fallback DIDs are loaded into the trust cache if the LOTL fetch fails.</p>
+    </div>
+
+    <div id="sla" class="section">
+      <h2>Service Level Agreement</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Plan</th><th>Uptime SLA</th><th>p95 Latency</th><th>Support response</th><th>Credits</th></tr></thead>
+          <tbody>
+            <tr><td>Starter</td><td>99.5%</td><td>&lt; 3s</td><td>Next business day</td><td>—</td></tr>
+            <tr><td>Growth</td><td>99.9%</td><td>&lt; 2s</td><td>4 business hours</td><td>10% for each 0.1% below SLA</td></tr>
+            <tr><td>Scale</td><td>99.9%</td><td>&lt; 2s</td><td>2 business hours</td><td>25% for each 0.1% below SLA</td></tr>
+            <tr><td>Enterprise</td><td>99.99%</td><td>&lt; 1s</td><td>30 minutes (P1)</td><td>Negotiated</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>SLA is measured monthly. Scheduled maintenance windows (announced 48h in advance) are excluded.</p>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         OPENID4VP FLOW
+    ═══════════════════════════════════════════════════ -->
+    <div id="openid4vp-flow" class="section">
+      <h2>OpenID4VP Flow</h2>
+      <p class="lead">Deep dive into the full protocol flow between your app, our API, and the user's EUDI wallet.</p>
+
+      <h3>Sequence diagram</h3>
+      <div style="overflow-x:auto;margin:20px 0">
+        <div style="min-width:620px;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:2px;font-size:12px">
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px 8px 0 0;padding:10px;text-align:center;font-weight:700;color:var(--accent)">Your App</div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px 8px 0 0;padding:10px;text-align:center;font-weight:700;color:var(--blue)">EUDI API</div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px 8px 0 0;padding:10px;text-align:center;font-weight:700;color:var(--purple)">EUDI Wallet</div>
+          <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px 8px 0 0;padding:10px;text-align:center;font-weight:700;color:var(--yellow)">EU LOTL</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Actor</th><th>Action</th><th>Protocol</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Your App → EUDI API</td><td><code>POST /v1/presentations</code> with presentation definition</td><td>REST / HTTPS</td></tr>
+            <tr><td>2</td><td>EUDI API</td><td>Generate HMAC-SHA256 state, sign JAR (ES256), create QR, store session in PostgreSQL</td><td>Internal</td></tr>
+            <tr><td>3</td><td>EUDI API → Your App</td><td>Return <code>transaction_id</code>, <code>request_uri</code>, QR PNG</td><td>REST / HTTPS</td></tr>
+            <tr><td>4</td><td>Your App → Browser</td><td>Render QR code in UI</td><td>HTML</td></tr>
+            <tr><td>5</td><td>EUDI Wallet → EUDI API</td><td><code>GET /v1/presentations/{id}/request</code> — fetch signed JAR</td><td>OpenID4VP §6.2</td></tr>
+            <tr><td>6</td><td>EUDI API → EUDI Wallet</td><td>Return <code>application/oauth-authz-req+jwt</code></td><td>JAR (RFC 9101)</td></tr>
+            <tr><td>7</td><td>EUDI Wallet</td><td>Validate JAR signature, build VP token, selective disclosure</td><td>SD-JWT / mDoc</td></tr>
+            <tr><td>8</td><td>EUDI Wallet → EUDI API</td><td><code>POST /v1/callback</code> with <code>vp_token</code> + <code>presentation_submission</code></td><td>OpenID4VP §7</td></tr>
+            <tr><td>9</td><td>EUDI API → EU LOTL</td><td>Validate issuer certificate via trust list</td><td>XMLDSig / HTTPS</td></tr>
+            <tr><td>10</td><td>EUDI API</td><td>Verify JWS alg allowlist (ES256/ES384 only), nonce binding, expiry</td><td>Internal</td></tr>
+            <tr><td>11</td><td>EUDI API → Your App</td><td>Fire webhook <code>verification.completed</code> with extracted claims</td><td>HTTPS POST</td></tr>
+            <tr><td>12</td><td>Your App → EUDI API</td><td><code>GET /v1/presentations/{id}</code> — poll or one-shot read</td><td>REST / HTTPS</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Security mechanisms</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mechanism</th><th>Purpose</th><th>Implementation</th></tr></thead>
+          <tbody>
+            <tr><td>HMAC-SHA256 state</td><td>Replay prevention</td><td>State bound to transaction ID, verified on callback</td></tr>
+            <tr><td>JAR signature (ES256)</td><td>Request integrity</td><td>nimbus-jose-jwt, key from <code>JWT_SIGNING_KEY</code> env var</td></tr>
+            <tr><td>JWS algorithm allowlist</td><td>Algorithm confusion prevention</td><td>ES256/ES384 only; <code>alg:none</code> and RS256 rejected</td></tr>
+            <tr><td>Nonce binding</td><td>VP token freshness</td><td>Nonce included in JAR, verified in VP token response</td></tr>
+            <tr><td>EU LOTL validation</td><td>Issuer trust</td><td>Caffeine-cached trust registry, refreshed hourly</td></tr>
+            <tr><td>Tenant RLS</td><td>Data isolation</td><td>PostgreSQL <code>SET LOCAL app.current_tenant_id</code> per request</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         SDK EXAMPLES
+    ═══════════════════════════════════════════════════ -->
+    <div id="sdk-examples" class="section">
+      <h2>SDK Examples</h2>
+      <p>Full integration examples in Node.js, Python, Java, and plain cURL.</p>
+
+      <div class="tabs">
+        <div class="tab-list">
+          <button class="tab-btn active" onclick="switchTab(this,'sdk','node')">Node.js</button>
+          <button class="tab-btn" onclick="switchTab(this,'sdk','python')">Python</button>
+          <button class="tab-btn" onclick="switchTab(this,'sdk','java')">Java</button>
+          <button class="tab-btn" onclick="switchTab(this,'sdk','curl')">cURL</button>
+        </div>
+        <div id="sdk-node" class="tab-content active">
+          <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>import { EudiVerifier } from '@eudi/verifier-sdk';
+
+const client = new EudiVerifier({
+  apiKey: process.env.EUDI_API_KEY,
+  baseUrl: 'https://api.eudi-verifier.eu',
+});
+
+// 1. Start a verification
+const txn = await client.presentations.create({
+  presentationDefinition: {
+    id: 'age-check',
+    inputDescriptors: [{
+      id: 'pid',
+      format: { 'sd-jwt-vc': { alg: ['ES256'] } },
+      constraints: {
+        fields: [
+          { path: ['$.age_over_18'], filter: { type: 'boolean', const: true } },
+          { path: ['$.given_name'] },
+        ],
+      },
+    }],
+  },
+  nonce: crypto.randomUUID(),
+});
+
+console.log('QR code ready:', txn.qrCode);
+
+// 2. Poll for result
+const result = await client.presentations.waitForResult(txn.transactionId, {
+  pollIntervalMs: 2000,
+  timeoutMs: 300_000,
+});
+
+if (result.verified && result.claims.age_over_18) {
+  console.log('Verified:', result.claims.given_name);
+}
+
+// 3. Or use a webhook handler (Express)
+app.post('/webhooks/eudi', (req, res) => {
+  const sig = req.headers['x-eudi-signature'];
+  client.webhooks.verify(req.rawBody, sig, process.env.WEBHOOK_SECRET);
+
+  if (req.body.event === 'verification.completed') {
+    const { claims } = req.body.data;
+    processVerification(claims);
+  }
+  res.sendStatus(200);
+});</code></pre>
+        </div>
+        <div id="sdk-python" class="tab-content">
+          <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>import os, time, hmac, hashlib
+from eudi_verifier import EudiVerifierClient
+
+client = EudiVerifierClient(
+    api_key=os.environ["EUDI_API_KEY"],
+    base_url="https://api.eudi-verifier.eu",
+)
+
+# 1. Create verification transaction
+txn = client.presentations.create(
+    presentation_definition={
+        "id": "age-check",
+        "input_descriptors": [{
+            "id": "pid",
+            "format": {"sd-jwt-vc": {"alg": ["ES256"]}},
+            "constraints": {
+                "fields": [
+                    {"path": ["$.age_over_18"], "filter": {"type": "boolean", "const": True}},
+                    {"path": ["$.given_name"]},
+                ]
+            },
+        }],
+    },
+    nonce="n-0S6_WzA2Mj",
+)
+
+print(f"Scan QR: {txn['transaction_id']}")
+
+# 2. Poll for result
+while True:
+    result = client.presentations.get(txn["transaction_id"])
+    if result["state"] != "pending":
+        break
+    time.sleep(2)
+
+if result["verified"] and result["claims"].get("age_over_18"):
+    print(f"Welcome, {result['claims']['given_name']}")
+
+# 3. Verify a webhook signature (Django/Flask)
+def verify_webhook(raw_body: bytes, signature: str, secret: str) -> bool:
+    expected = hmac.new(
+        secret.encode(), raw_body, hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(f"sha256={expected}", signature)</code></pre>
+        </div>
+        <div id="sdk-java" class="tab-content">
+          <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>// Maven: eu.eudi:verifier-client:0.1.0
+import eu.eudi.verifier.client.EudiVerifierClient;
+import eu.eudi.verifier.client.model.*;
+
+var client = EudiVerifierClient.builder()
+    .apiKey(System.getenv("EUDI_API_KEY"))
+    .baseUrl("https://api.eudi-verifier.eu")
+    .build();
+
+// 1. Create transaction
+var definition = PresentationDefinition.builder()
+    .id("age-check")
+    .inputDescriptor(InputDescriptor.builder()
+        .id("pid")
+        .format(CredentialFormat.sdJwtVc("ES256"))
+        .constraint(FieldConstraint.of("$.age_over_18", true))
+        .constraint(FieldConstraint.required("$.given_name"))
+        .build())
+    .build();
+
+var txn = client.presentations()
+    .create(CreatePresentationRequest.of(definition, UUID.randomUUID().toString()))
+    .block(); // or .subscribe() for reactive
+
+// 2. Poll until completed
+var result = client.presentations()
+    .waitForResult(txn.transactionId(), Duration.ofMinutes(5))
+    .block();
+
+if (Boolean.TRUE.equals(result.verified())) {
+    log.info("Verified: {}", result.claims().get("given_name"));
+}
+
+// 3. Spring Boot webhook endpoint
+@PostMapping("/webhooks/eudi")
+public ResponseEntity&lt;Void&gt; handleWebhook(
+        @RequestBody String body,
+        @RequestHeader("X-Eudi-Signature") String sig) {
+    client.webhooks().verify(body, sig, webhookSecret);
+    // process event...
+    return ResponseEntity.ok().build();
+}</code></pre>
+        </div>
+        <div id="sdk-curl" class="tab-content">
+          <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code># 1. Create transaction
+curl -s -X POST https://api.eudi-verifier.eu/v1/presentations \
+  -H "Authorization: Bearer $EUDI_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "presentation_definition": {
+      "id": "age-check",
+      "input_descriptors": [{
+        "id": "pid",
+        "format": {"sd-jwt-vc": {"alg": ["ES256"]}},
+        "constraints": {
+          "fields": [
+            {"path": ["$.age_over_18"], "filter": {"type": "boolean","const": true}},
+            {"path": ["$.given_name"]}
+          ]
+        }
+      }]
+    },
+    "nonce": "n-0S6_WzA2Mj"
+  }' | tee /tmp/txn.json
+
+TXN_ID=$(jq -r .transaction_id /tmp/txn.json)
+
+# 2. Poll for result
+while true; do
+  STATE=$(curl -s "https://api.eudi-verifier.eu/v1/presentations/$TXN_ID" \
+    -H "Authorization: Bearer $EUDI_API_KEY" | jq -r .state)
+  [ "$STATE" != "pending" ] && break
+  sleep 2
+done
+
+# 3. Fetch final result
+curl -s "https://api.eudi-verifier.eu/v1/presentations/$TXN_ID" \
+  -H "Authorization: Bearer $EUDI_API_KEY" | jq .</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         WEBHOOKS
+    ═══════════════════════════════════════════════════ -->
+    <div id="webhooks" class="section">
+      <h2>Webhooks</h2>
+      <p>Receive real-time notifications when verification events occur, instead of polling.</p>
+
+      <h3>Configuring webhooks</h3>
+      <p>Go to <strong>Dashboard → Webhooks</strong>, add your HTTPS endpoint URL, and select which events to receive.</p>
+
+      <div class="callout warn">
+        <div class="callout-title">HTTPS required</div>
+        Webhook endpoints must use HTTPS. HTTP and RFC1918 private addresses (e.g., 192.168.x.x, 10.x.x.x) are rejected
+        to prevent SSRF attacks.
+      </div>
+
+      <h3>Event types</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Event</th><th>Fired when</th></tr></thead>
+          <tbody>
+            <tr><td><code>verification.completed</code></td><td>VP token verified successfully; claims extracted</td></tr>
+            <tr><td><code>verification.failed</code></td><td>VP token received but validation failed (signature, trust, nonce)</td></tr>
+            <tr><td><code>session.expired</code></td><td>Transaction expired without a wallet response (pg_cron cleanup)</td></tr>
+            <tr><td><code>quota.warning</code></td><td>Tenant has used ≥ 80% of monthly quota</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Payload example</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>{
+  "event": "verification.completed",
+  "timestamp": "2026-04-17T14:22:11Z",
+  "api_version": "2026-04-01",
+  "data": {
+    "transaction_id": "txn_01HX4MNJKQVRS9D8F7GT5P6B",
+    "tenant_id": "tnt_acme_bank",
+    "verified": true,
+    "credential_type": "eu.europa.ec.eudi.pid.1",
+    "claims": {
+      "given_name": "Maria",
+      "family_name": "Müller",
+      "age_over_18": true
+    },
+    "verification_method": "sd-jwt-vc",
+    "verified_at": "2026-04-17T14:22:11Z"
+  }
+}</code></pre>
+
+      <h3>Signature verification</h3>
+      <p>Every webhook POST includes an <code>X-Eudi-Signature: sha256=&lt;hmac&gt;</code> header.
+      Verify it before processing:</p>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>// Node.js — Express
+const crypto = require('crypto');
+
+function verifyWebhook(rawBody, signatureHeader, secret) {
+  const expected = 'sha256=' + crypto
+    .createHmac('sha256', secret)
+    .update(rawBody)
+    .digest('hex');
+
+  // Use timingSafeEqual to prevent timing attacks
+  const a = Buffer.from(expected);
+  const b = Buffer.from(signatureHeader);
+  if (a.length !== b.length) throw new Error('Invalid signature');
+  if (!crypto.timingSafeEqual(a, b)) throw new Error('Signature mismatch');
+}</code></pre>
+
+      <h3>Retry policy</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Attempt</th><th>Delay</th><th>Total elapsed</th></tr></thead>
+          <tbody>
+            <tr><td>1 (initial)</td><td>—</td><td>0s</td></tr>
+            <tr><td>2</td><td>1s</td><td>1s</td></tr>
+            <tr><td>3</td><td>2s</td><td>3s</td></tr>
+            <tr><td>4</td><td>4s</td><td>7s</td></tr>
+            <tr><td>5</td><td>8s</td><td>15s</td></tr>
+            <tr><td>6 (final)</td><td>16s</td><td>31s</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>After 6 failed attempts the event is marked <code>failed</code>. You can replay individual events from the Dashboard.</p>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         SANDBOX
+    ═══════════════════════════════════════════════════ -->
+    <div id="sandbox" class="section">
+      <h2>Sandbox Mode</h2>
+      <p>Use <code>sk_test_</code> keys to test without a real EUDI wallet. The sandbox exposes
+      a <code>POST /v1/sandbox/simulate</code> endpoint that fakes wallet behaviour.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Scenario</th><th>Result</th><th>Use case</th></tr></thead>
+          <tbody>
+            <tr><td><code>happy_path</code></td><td>Verified, all claims present</td><td>Integration smoke test</td></tr>
+            <tr><td><code>expired_credential</code></td><td>Failed — issuer certificate expired</td><td>Error handling test</td></tr>
+            <tr><td><code>nonce_mismatch</code></td><td>Failed — replay attack simulation</td><td>Security regression test</td></tr>
+            <tr><td><code>user_cancel</code></td><td>State → <code>cancelled</code></td><td>UX cancel flow test</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code># Create transaction in sandbox
+TXN=$(curl -s -X POST https://api.eudi-verifier.eu/v1/presentations \
+  -H "Authorization: Bearer sk_test_demo_key" \
+  -d '{"presentation_definition": {...}, "nonce": "test-nonce"}')
+
+TXN_ID=$(echo $TXN | jq -r .transaction_id)
+
+# Simulate a wallet response
+curl -X POST "https://api.eudi-verifier.eu/v1/sandbox/simulate/$TXN_ID?scenario=happy_path" \
+  -H "Authorization: Bearer sk_test_demo_key"
+
+# Check result
+curl "https://api.eudi-verifier.eu/v1/presentations/$TXN_ID" \
+  -H "Authorization: Bearer sk_test_demo_key" | jq .claims</code></pre>
+
+      <div class="callout tip">
+        <div class="callout-title">Tip</div>
+        Sandbox metrics are tracked separately. The Dashboard shows a "Sandbox" badge on test transactions.
+        Switch to a <code>sk_live_</code> key for production with zero code changes.
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         API REFERENCE
+    ═══════════════════════════════════════════════════ -->
+    <div id="api-reference" class="section">
+      <h2>API Reference</h2>
+      <p>Base URL: <code>https://api.eudi-verifier.eu</code> &nbsp;|&nbsp; API version: <code>2026-04-01</code></p>
+
+      <div class="callout info">
+        <div class="callout-title">OpenAPI / Swagger</div>
+        Interactive documentation available at <code>/swagger-ui.html</code> (requires the <code>swagger</code> Spring profile).
+        Enable it with <code>SPRING_PROFILES_ACTIVE=swagger</code>.
+      </div>
+    </div>
+
+    <div id="api-transactions" class="section">
+      <h3>Transactions</h3>
+
+      <div class="endpoint">
+        <div class="endpoint-header">
+          <span class="badge badge-post">POST</span>
+          <span class="endpoint-path">/v1/presentations</span>
+        </div>
+        <div class="endpoint-desc">Create a new verification transaction. Returns a QR code and request URI.</div>
+        <div class="endpoint-body">
+          <h4>Request body</h4>
+          <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>{
+  "presentation_definition": { /* DCQL / DIF PE */ },
+  "nonce": "string (required, min 8 chars)",
+  "response_mode": "direct_post | direct_post.jwt",
+  "embed_mode": "by_reference | by_value",
+  "client_id_scheme": "pre-registered | redirect_uri",
+  "redirect_uri": "https://..." // optional, for SPA flows
+}</code></pre>
+          <h4>Response 200</h4>
+          <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>{
+  "transaction_id": "txn_01HX4MNJKQVRS9D8F7GT5P6B",
+  "request_uri": "openid4vp://authorize?client_id=...&amp;request_uri=...",
+  "qr_code": "data:image/png;base64,...",
+  "expires_at": "2026-04-17T15:30:00Z",
+  "state": "pending"
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header">
+          <span class="badge badge-get">GET</span>
+          <span class="endpoint-path">/v1/presentations/{transaction_id}</span>
+        </div>
+        <div class="endpoint-desc">Fetch the current state and result of a verification transaction.</div>
+        <div class="endpoint-body">
+          <h4>Response 200</h4>
+          <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>{
+  "transaction_id": "txn_01HX...",
+  "state": "pending | completed | failed | expired | cancelled",
+  "verified": true,
+  "credential_type": "eu.europa.ec.eudi.pid.1",
+  "claims": { /* extracted claims per your presentation_definition */ },
+  "error": null,
+  "created_at": "2026-04-17T14:20:00Z",
+  "verified_at": "2026-04-17T14:22:11Z",
+  "expires_at": "2026-04-17T15:20:00Z"
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header">
+          <span class="badge badge-delete">DELETE</span>
+          <span class="endpoint-path">/v1/presentations/{transaction_id}</span>
+        </div>
+        <div class="endpoint-desc">Immediately delete a transaction and all associated claims. GDPR right-to-erasure.</div>
+      </div>
+    </div>
+
+    <div id="api-results" class="section">
+      <h3>Verification Results</h3>
+      <div class="endpoint">
+        <div class="endpoint-header">
+          <span class="badge badge-get">GET</span>
+          <span class="endpoint-path">/v1/presentations</span>
+        </div>
+        <div class="endpoint-desc">List transactions for the authenticated tenant. Supports pagination and filtering.</div>
+        <div class="endpoint-body">
+          <h4>Query parameters</h4>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Param</th><th>Type</th><th>Description</th></tr></thead>
+              <tbody>
+                <tr><td><code>state</code></td><td>string</td><td>Filter by state: pending, completed, failed, expired</td></tr>
+                <tr><td><code>from</code></td><td>ISO 8601</td><td>Start of date range</td></tr>
+                <tr><td><code>to</code></td><td>ISO 8601</td><td>End of date range</td></tr>
+                <tr><td><code>page</code></td><td>integer</td><td>Page number (0-based, default 0)</td></tr>
+                <tr><td><code>size</code></td><td>integer</td><td>Page size (default 20, max 100)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="api-webhooks-api" class="section">
+      <h3>Webhook Configuration</h3>
+      <div class="endpoint">
+        <div class="endpoint-header">
+          <span class="badge badge-post">POST</span>
+          <span class="endpoint-path">/v1/webhooks</span>
+        </div>
+        <div class="endpoint-desc">Register a new webhook endpoint for your tenant.</div>
+        <div class="endpoint-body">
+          <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>{
+  "url": "https://your-app.com/webhooks/eudi",
+  "events": ["verification.completed", "session.expired"],
+  "secret": "your-hmac-secret"   // optional; generated if omitted
+}</code></pre>
+        </div>
+      </div>
+
+      <div class="endpoint">
+        <div class="endpoint-header">
+          <span class="badge badge-post">POST</span>
+          <span class="endpoint-path">/v1/webhooks/{id}/test</span>
+        </div>
+        <div class="endpoint-desc">Send a test event to verify your endpoint is reachable and signature verification works.</div>
+      </div>
+    </div>
+
+    <div id="api-audit" class="section">
+      <h3>Audit Export</h3>
+      <div class="endpoint">
+        <div class="endpoint-header">
+          <span class="badge badge-post">POST</span>
+          <span class="endpoint-path">/v1/audit/export</span>
+          <span class="badge badge-new" style="margin-left:auto">Growth+</span>
+        </div>
+        <div class="endpoint-desc">Generate an ACPR-compliant audit export for a date range.</div>
+        <div class="endpoint-body">
+          <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>{
+  "from": "2026-01-01T00:00:00Z",
+  "to": "2026-03-31T23:59:59Z",
+  "credential_type": "eu.europa.ec.eudi.pid.1",  // optional filter
+  "format": "json | csv"
+}</code></pre>
+        </div>
+      </div>
+    </div>
+
+    <div id="api-errors" class="section">
+      <h3>Error Codes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>HTTP</th><th>Code</th><th>Meaning</th></tr></thead>
+          <tbody>
+            <tr><td>400</td><td><code>invalid_presentation_definition</code></td><td>Malformed DCQL or DIF PE object</td></tr>
+            <tr><td>401</td><td><code>unauthorized</code></td><td>Missing or invalid API key</td></tr>
+            <tr><td>402</td><td><code>quota_exceeded</code></td><td>Monthly verification quota exhausted</td></tr>
+            <tr><td>403</td><td><code>forbidden</code></td><td>API key lacks permission for this resource</td></tr>
+            <tr><td>404</td><td><code>transaction_not_found</code></td><td>Unknown or expired transaction ID</td></tr>
+            <tr><td>409</td><td><code>nonce_reuse</code></td><td>Nonce already used — replay attack detected</td></tr>
+            <tr><td>422</td><td><code>vp_token_invalid</code></td><td>VP token signature or trust validation failed</td></tr>
+            <tr><td>429</td><td><code>rate_limit_exceeded</code></td><td>Too many requests (Bucket4j sliding window)</td></tr>
+            <tr><td>500</td><td><code>internal_error</code></td><td>Unexpected server error (safe generic message)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>All errors use the RFC 7807 Problem Details format:</p>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>{
+  "type": "https://api.eudi-verifier.eu/errors/quota_exceeded",
+  "title": "Monthly quota exceeded",
+  "status": 402,
+  "detail": "Monthly quota of 1000 verifications exceeded for tenant acme-bank",
+  "instance": "/v1/presentations"
+}</code></pre>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         ARCHITECTURE
+    ═══════════════════════════════════════════════════ -->
+    <div id="architecture" class="section">
+      <h2>System Architecture</h2>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>┌─────────────────────────────────────────────────────────────────┐
+│                       Client Application                        │
+└───────────────────────────┬─────────────────────────────────────┘
+                            │ HTTPS (Bearer sk_live_...)
+                            ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                      api-gateway (Spring Boot 3.4)              │
+│                                                                 │
+│  VerificationController → PresentationService                   │
+│  QuotaEnforcementAspect (Bucket4j + Redis)                      │
+│  WebhookDeliveryService (5-retry, SSRF filter)                  │
+│  TrustListService (EU LOTL, XMLDSig, Caffeine)                  │
+│  MetricsService (Micrometer → Prometheus)                       │
+└──────────────┬─────────────────────────┬───────────────────────┘
+               │                         │
+               ▼                         ▼
+┌──────────────────────┐   ┌─────────────────────────────────────┐
+│   verifier-core      │   │          PostgreSQL 16               │
+│   (no Spring)        │   │  RLS: app.current_tenant_id          │
+│                      │   │  Flyway V001–V016                    │
+│  VpTokenHandler<T>   │   │  Tables: tenants, api_keys,          │
+│  SdJwtVpHandler      │   │  verification_sessions, webhooks,    │
+│  MdocVpHandler       │   │  audit_log, trust_list               │
+│  DcqlEvaluator       │   └─────────────────────────────────────┘
+│  CaffeineTrustCache  │
+└──────────────────────┘   ┌─────────────────────────────────────┐
+                           │           Redis 7                   │
+┌──────────────────────┐   │  Quota counters: quota:{t}:{Y}:{M}  │
+│   dashboard          │   │  Rate limit: bucket4j windows        │
+│   (React 18 + Vite)  │   └─────────────────────────────────────┘
+│   TanStack Query v5  │
+│   Tailwind CSS       │   ┌─────────────────────────────────────┐
+│   Recharts 3.x       │   │    Prometheus + Grafana + PagerDuty │
+└──────────────────────┘   │    8 SLO metrics, 7 alert rules     │
+                           └─────────────────────────────────────┘</code></pre>
+
+      <h3>Maven modules</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Module</th><th>Purpose</th><th>Dependencies</th></tr></thead>
+          <tbody>
+            <tr><td><code>verifier-core</code></td><td>Protocol logic: OpenID4VP, SD-JWT, mDoc, DCQL, trust cache</td><td>nimbus-jose-jwt, cbor, caffeine — no Spring</td></tr>
+            <tr><td><code>api-gateway</code></td><td>Spring Boot REST API, RLS, Stripe, webhooks, metrics</td><td>spring-boot-starter-web, spring-jdbc, bucket4j-redis, micrometer</td></tr>
+            <tr><td><code>dashboard</code></td><td>React SPA served by nginx (separate container)</td><td>React 18, Vite, TanStack Query, Recharts, Tailwind</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         BACKEND REFERENCE
+    ═══════════════════════════════════════════════════ -->
+    <div id="backend-reference" class="section">
+      <h2>Backend Technical Reference</h2>
+
+      <h3>verifier-core key classes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Class</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td><code>VpTokenHandler&lt;T&gt;</code></td><td>Generic handler interface for VP token types; parameterized on claim type T</td></tr>
+            <tr><td><code>SdJwtVpHandler</code></td><td>Parses and validates SD-JWT VC; selective disclosure, issuer signature, JWS allowlist</td></tr>
+            <tr><td><code>MdocVpHandler</code></td><td>CBOR-decodes ISO 18013-5 mDoc; IssuerAuth verification, DeviceAuth binding</td></tr>
+            <tr><td><code>DcqlEvaluator</code></td><td>Evaluates DCQL query against a credential; returns matched claims</td></tr>
+            <tr><td><code>CaffeineTrustedIssuerRegistry</code></td><td>In-memory trust cache backed by EU LOTL; refreshed by TrustListService</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>api-gateway key classes</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Class</th><th>Responsibility</th></tr></thead>
+          <tbody>
+            <tr><td><code>PresentationService</code></td><td>Orchestrates VP flow: create session, sign JAR, dispatch VpTokenHandler, store claims</td></tr>
+            <tr><td><code>TrustListService</code></td><td>Fetches EU LOTL XML, validates XMLDSig, upserts cert hashes, triggers Caffeine invalidation</td></tr>
+            <tr><td><code>QuotaService</code></td><td>Redis-backed monthly counter: <code>quota:{tenantId}:{YYYY}:{MM}</code>; throws QuotaExceededException at limit</td></tr>
+            <tr><td><code>QuotaEnforcementAspect</code></td><td>@Around aspect on <code>@CheckQuota</code>-annotated methods; increments counter, records metrics</td></tr>
+            <tr><td><code>WebhookDeliveryService</code></td><td>HTTP POST with 5 exponential-backoff retries; SSRF blocklist via WebhookUrlValidator</td></tr>
+            <tr><td><code>WebhookUrlValidator</code></td><td>Blocks RFC1918, loopback, link-local, and cloud metadata (169.254.169.254) addresses</td></tr>
+            <tr><td><code>MetricsService</code></td><td>Centralized Micrometer wrapper; exposes 8 counter/gauge methods called by 5 services</td></tr>
+            <tr><td><code>ApiKeyResolver</code></td><td>Resolves Bearer token → TenantContext; supports live and test key prefixes</td></tr>
+            <tr><td><code>SigningKeyProvider</code></td><td>Loads ES256 JWK from <code>JWT_SIGNING_KEY</code> env var; generates ephemeral key in dev</td></tr>
+            <tr><td><code>StripeService</code></td><td>Reports Stripe metered billing usage events asynchronously (@Async)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         DATABASE SCHEMA
+    ═══════════════════════════════════════════════════ -->
+    <div id="database-schema" class="section">
+      <h2>Database Schema</h2>
+      <p>PostgreSQL 16. All migrations managed by Flyway (V001–V016). RLS enforced on all tenant-scoped tables.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Table</th><th>Migration</th><th>Key columns</th><th>RLS</th></tr></thead>
+          <tbody>
+            <tr><td><code>tenants</code></td><td>V001</td><td>id UUID, name, email, plan, quota_limit, stripe_customer_id</td><td>No (admin-only)</td></tr>
+            <tr><td><code>api_keys</code></td><td>V002</td><td>id UUID, tenant_id FK, key_hash, label, environment (PRODUCTION/SANDBOX)</td><td>Yes</td></tr>
+            <tr><td><code>verification_sessions</code></td><td>V003</td><td>id UUID, tenant_id FK, nonce, state, presentation_definition, expires_at, created_at</td><td>Yes</td></tr>
+            <tr><td><code>verification_results</code></td><td>V004</td><td>session_id FK, credential_type, verified, claims JSONB, verified_at</td><td>Yes</td></tr>
+            <tr><td><code>webhooks</code></td><td>V005</td><td>id UUID, tenant_id FK, url, events text[], secret_hash, created_at</td><td>Yes</td></tr>
+            <tr><td><code>webhook_deliveries</code></td><td>V006</td><td>id, webhook_id FK, event_type, payload JSONB, status, attempt, next_retry_at</td><td>Yes</td></tr>
+            <tr><td><code>trust_list</code></td><td>V007</td><td>cert_hash_sha256, issuer_dn, status, loaded_at, source</td><td>No (global)</td></tr>
+            <tr><td><code>audit_log</code></td><td>V010</td><td>id, tenant_id FK, session_id FK, event_type, metadata JSONB, created_at</td><td>Yes</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Row-Level Security pattern</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>-- Applied to every tenant-scoped table (e.g. verification_sessions)
+ALTER TABLE verification_sessions ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY tenant_isolation ON verification_sessions
+  USING (tenant_id = current_setting('app.current_tenant_id')::uuid);
+
+-- api-gateway sets this at the start of every request:
+SET LOCAL app.current_tenant_id = '&lt;tenant-uuid&gt;';</code></pre>
+
+      <h3>Session expiry (pg_cron)</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>-- Runs every 5 minutes via pg_cron
+UPDATE verification_sessions
+   SET state = 'expired'
+ WHERE state = 'pending'
+   AND expires_at &lt; NOW();</code></pre>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         SECURITY CONTROLS
+    ═══════════════════════════════════════════════════ -->
+    <div id="security-controls" class="section">
+      <h2>Security Controls</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Control</th><th>Threat mitigated</th><th>Implementation</th></tr></thead>
+          <tbody>
+            <tr><td>JWS algorithm allowlist</td><td>Algorithm confusion (alg:none, RS256)</td><td>ES256/ES384 accepted only; <code>JwsAlgorithmAllowlistFilter</code></td></tr>
+            <tr><td>HMAC-SHA256 state binding</td><td>CSRF / session fixation on callback</td><td>State generated with <code>SecureRandom</code>, verified on <code>POST /callback</code></td></tr>
+            <tr><td>Nonce binding</td><td>VP token replay attacks</td><td>Nonce in JAR, verified in <code>presentation_submission</code></td></tr>
+            <tr><td>EU LOTL trust validation</td><td>Forged issuer certificates</td><td>XMLDSig ETSI verification; Caffeine cache; fallback DIDs</td></tr>
+            <tr><td>Webhook SSRF blocklist</td><td>Server-Side Request Forgery</td><td>Blocks RFC1918, loopback, link-local, cloud metadata; <code>WebhookUrlValidator</code></td></tr>
+            <tr><td>PostgreSQL RLS</td><td>Tenant data leakage</td><td><code>SET LOCAL app.current_tenant_id</code>; policies on all tenant tables</td></tr>
+            <tr><td>XXE protection</td><td>XML External Entity injection in LOTL parsing</td><td><code>disallow-doctype-decl=true</code> on DocumentBuilderFactory</td></tr>
+            <tr><td>Rate limiting</td><td>API abuse / DoS</td><td>Bucket4j sliding window per API key; Redis-backed</td></tr>
+            <tr><td>Quota enforcement</td><td>Runaway billing / abuse</td><td><code>QuotaEnforcementAspect</code>; throws HTTP 402 at monthly limit</td></tr>
+            <tr><td>No raw VP storage</td><td>GDPR credential minimisation</td><td>VP tokens parsed in memory; only extracted claims persisted in JSONB</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout danger">
+        <div class="callout-title">Signing key management</div>
+        Set <code>JWT_SIGNING_KEY</code> to an ES256 private key in JWK format (base64-encoded JSON) in production.
+        The dev profile generates an ephemeral key on startup — <strong>never use dev mode in production</strong>.
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         MONITORING
+    ═══════════════════════════════════════════════════ -->
+    <div id="monitoring" class="section">
+      <h2>Monitoring &amp; Observability</h2>
+      <p>All metrics are exported via <code>/actuator/prometheus</code> and scraped by Prometheus every 15s.</p>
+
+      <h3>SLO Metrics</h3>
+      <div class="metric-grid">
+        <div class="metric-card">
+          <div class="metric-name">Verification rate</div>
+          <div class="metric-value">eudi_verifications_total</div>
+          <div class="metric-desc">Labels: tenant_id, credential_type, status (success/failure)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">Quota exceeded</div>
+          <div class="metric-value">eudi_quota_exceeded_total</div>
+          <div class="metric-desc">Labels: tenant_id. Triggers HTTP 402 alert at sustained rate.</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">Trust list age</div>
+          <div class="metric-value">eudi_trust_list_age_seconds</div>
+          <div class="metric-desc">Gauge. Alerts when > 7200s (2h) — LOTL fetch failing.</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">Webhook delivery</div>
+          <div class="metric-value">eudi_webhook_delivery_total</div>
+          <div class="metric-desc">Labels: status (delivered/failed/ssrf_blocked)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">Webhook retries</div>
+          <div class="metric-value">eudi_webhook_retry_total</div>
+          <div class="metric-desc">Labels: attempt (1–5). High retry rate = endpoint health issue.</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">Sandbox simulations</div>
+          <div class="metric-value">eudi_sandbox_simulate_total</div>
+          <div class="metric-desc">Labels: scenario. Ensures sandbox traffic doesn't pollute SLOs.</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">HTTP latency</div>
+          <div class="metric-value">http_server_requests_seconds</div>
+          <div class="metric-desc">p95 target: &lt; 2s. Histogram with 15 buckets.</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-name">JVM heap</div>
+          <div class="metric-value">jvm_memory_used_bytes</div>
+          <div class="metric-desc">Labels: area (heap/nonheap). Alert at 85% of Xmx.</div>
+        </div>
+      </div>
+
+      <h3>Alert rules</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Alert</th><th>Condition</th><th>Severity</th><th>Channel</th></tr></thead>
+          <tbody>
+            <tr><td>HighVerificationErrorRate</td><td>error rate &gt; 5% over 5m</td><td>critical</td><td>PagerDuty</td></tr>
+            <tr><td>TrustListStale</td><td>trust_list_age &gt; 7200s</td><td>critical</td><td>PagerDuty</td></tr>
+            <tr><td>HighP95Latency</td><td>p95 &gt; 2s over 5m</td><td>warning</td><td>Slack #ops-alerts</td></tr>
+            <tr><td>WebhookDeliveryFailureRate</td><td>failure rate &gt; 20% over 10m</td><td>warning</td><td>Slack #ops-alerts</td></tr>
+            <tr><td>HighQuotaExceededRate</td><td>quota_exceeded &gt; 10/5m per tenant</td><td>warning</td><td>Slack #ops-alerts</td></tr>
+            <tr><td>HighMemoryUsage</td><td>JVM heap &gt; 85%</td><td>warning</td><td>Slack #ops-alerts</td></tr>
+            <tr><td>VerificationVolumeSpike</td><td>rate 10× baseline over 5m</td><td>info</td><td>Slack #ops-info</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Grafana Dashboard</h3>
+      <p>Import <code>infra/monitoring/grafana-dashboard.json</code> (uid: <code>eudi-verifier-ops</code>) into your Grafana instance.
+      The dashboard includes 8 panels: verification rate, error %, trust list age gauge, p95 latency,
+      webhook success %, active tenants, quota exceeded events, and JVM heap.</p>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         LOCAL DEV
+    ═══════════════════════════════════════════════════ -->
+    <div id="local-dev" class="section">
+      <h2>Local Development</h2>
+
+      <h3>Prerequisites</h3>
+      <ul>
+        <li>Java 21 (Eclipse Temurin recommended)</li>
+        <li>Maven 3.9+</li>
+        <li>Node.js 20+ and npm</li>
+        <li>Docker Desktop (for Testcontainers integration tests)</li>
+        <li>Make</li>
+      </ul>
+
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code># 1. Clone and copy env
+git clone https://github.com/your-org/eudi-wallet
+cd eudi-wallet
+cp .env.example .env
+# Edit .env — fill in STRIPE_SECRET_KEY etc.
+
+# 2. Start all services (PostgreSQL + Redis + API + Dashboard)
+make dev
+
+# 3. API is live at http://localhost:8080
+# Dashboard at http://localhost:5173</code></pre>
+
+      <h3>Makefile targets</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Target</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>make dev</code></td><td>Start full stack with docker-compose.dev.yml</td></tr>
+            <tr><td><code>make dev-down</code></td><td>Stop and remove containers</td></tr>
+            <tr><td><code>make build</code></td><td>Maven build (skip tests)</td></tr>
+            <tr><td><code>make test</code></td><td>Run all tests (unit + integration)</td></tr>
+            <tr><td><code>make test-unit</code></td><td>Unit tests only (no Docker required)</td></tr>
+            <tr><td><code>make frontend-dev</code></td><td>Vite dev server with HMR</td></tr>
+            <tr><td><code>make db-migrate</code></td><td>Apply pending Flyway migrations</td></tr>
+            <tr><td><code>make db-reset</code></td><td>Drop and recreate schema (dev only)</td></tr>
+            <tr><td><code>make lint</code></td><td>Checkstyle + ESLint</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="callout info">
+        <div class="callout-title">Testcontainers</div>
+        Integration tests annotated <code>@Testcontainers(disabledWithoutDocker = true)</code> skip gracefully
+        if Docker is not available. CI always has Docker; local runs without Docker still pass unit tests.
+      </div>
+
+      <h3>Swagger UI</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code># Add swagger profile to enable Swagger UI
+SPRING_PROFILES_ACTIVE=dev,swagger mvn spring-boot:run -pl api-gateway
+
+# Then open: http://localhost:8080/swagger-ui.html</code></pre>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         DEPLOYMENT
+    ═══════════════════════════════════════════════════ -->
+    <div id="deployment" class="section">
+      <h2>Deployment</h2>
+
+      <h3>Docker images</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Image</th><th>Base</th><th>Port</th><th>Health check</th></tr></thead>
+          <tbody>
+            <tr><td><code>eudi-verifier/api-gateway</code></td><td>eclipse-temurin:21-jre-alpine</td><td>8080</td><td><code>GET /actuator/health</code></td></tr>
+            <tr><td><code>eudi-verifier/dashboard</code></td><td>nginx:alpine</td><td>80</td><td><code>GET /</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Required environment variables</h3>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Variable</th><th>Required</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>SPRING_DATASOURCE_URL</code></td><td>✓</td><td>PostgreSQL JDBC URL</td></tr>
+            <tr><td><code>SPRING_DATASOURCE_USERNAME</code></td><td>✓</td><td>DB username</td></tr>
+            <tr><td><code>SPRING_DATASOURCE_PASSWORD</code></td><td>✓</td><td>DB password (use secret manager)</td></tr>
+            <tr><td><code>SPRING_DATA_REDIS_HOST</code></td><td>✓</td><td>Redis host for quota + rate limiting</td></tr>
+            <tr><td><code>JWT_SIGNING_KEY</code></td><td>✓ prod</td><td>ES256 JWK base64-encoded JSON</td></tr>
+            <tr><td><code>STRIPE_SECRET_KEY</code></td><td>✓</td><td>Stripe secret key (sk_live_...)</td></tr>
+            <tr><td><code>STRIPE_WEBHOOK_SECRET</code></td><td>✓</td><td>Stripe webhook signing secret</td></tr>
+            <tr><td><code>BREVO_API_KEY</code></td><td>Optional</td><td>Transactional email (leave blank to disable)</td></tr>
+            <tr><td><code>ADMIN_KEY_HASH</code></td><td>✓</td><td>SHA-256 hex of admin panel API key</td></tr>
+            <tr><td><code>TRUST_LIST_REFRESH_INTERVAL_MS</code></td><td>Optional</td><td>Default: 3600000 (1 hour)</td></tr>
+            <tr><td><code>SANDBOX_ENABLED</code></td><td>Optional</td><td>Set <code>true</code> to allow <code>sk_test_</code> keys</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>Health endpoint</h3>
+      <pre><button class="copy-btn" onclick="copyCode(this)">Copy</button><code>curl https://api.eudi-verifier.eu/actuator/health
+# → {"status":"UP","components":{"db":{"status":"UP"},"redis":{"status":"UP"}}}</code></pre>
+
+      <div class="callout tip">
+        <div class="callout-title">Zero-downtime deployments</div>
+        Flyway migrations run automatically on startup. All V001–V016 migrations are backward-compatible
+        (additive only). Blue/green deployments are safe.
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════════
+         CHANGELOG
+    ═══════════════════════════════════════════════════ -->
+    <div id="changelog" class="section">
+      <h2>Changelog</h2>
+
+      <h3>v0.1.0-mvp — 2026-04-14</h3>
+      <div class="callout tip"><div class="callout-title">Initial MVP Release</div>First production-ready release.</div>
+      <h4>Added</h4>
+      <ul>
+        <li>OpenID4VP end-to-end flow: JAR generation, VP token callback, SD-JWT VC + mDoc verification</li>
+        <li>Multi-tenant PostgreSQL RLS with Flyway V001–V016</li>
+        <li>Redis quota enforcement (monthly rolling counter) + HTTP 402 response</li>
+        <li>Bucket4j rate limiting (sliding window, per API key)</li>
+        <li>EU LOTL XML trust list with XMLDSig ETSI validation and XXE protection</li>
+        <li>Webhook delivery service: HTTPS-only, SSRF blocklist, 5 exponential-backoff retries</li>
+        <li>ZXing QR code generation (300×300 PNG base64)</li>
+        <li>Stripe metered billing integration (@Async usage events)</li>
+        <li>Brevo transactional email via Java 21 HttpClient</li>
+        <li>React dashboard: Tenant Overview, Verification Log, API Keys, Webhook Config, Audit Export</li>
+        <li>8 Prometheus SLO metrics via centralized MetricsService</li>
+        <li>Grafana dashboard JSON (8 panels), Prometheus alert rules (7 rules), Alertmanager config</li>
+        <li>SessionExpiryCleanupIT: Testcontainers pg_cron simulation (TODO-001 closed)</li>
+        <li>JaCoCo 88% coverage on verifier-core (gate 80%)</li>
+        <li>Docker multi-stage builds, docker-compose.dev.yml, Makefile</li>
+      </ul>
+    </div>
+
+    <div style="height:60px"></div>
+  </main>
+
+</div><!-- /.layout -->
+
+<script>
+// ── Tab switching ──────────────────────────────────────────
+function switchTab(btn, groupId, tabId) {
+  const group = btn.closest('.tabs');
+  group.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  group.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById(groupId + '-' + tabId).classList.add('active');
+}
+
+// ── Copy code ─────────────────────────────────────────────
+function copyCode(btn) {
+  const code = btn.nextElementSibling.textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+// ── Smooth scroll & active nav ────────────────────────────
+function scrollTo(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // close mobile sidebar
+    document.querySelector('.sidebar').classList.remove('open');
+  }
+}
+
+// ── Active nav on scroll ──────────────────────────────────
+const sections = document.querySelectorAll('.section[id]');
+const navItems = document.querySelectorAll('.nav-item');
+
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navItems.forEach(n => n.classList.remove('active'));
+      const match = [...navItems].find(n => {
+        const onclick = n.getAttribute('onclick') || '';
+        return onclick.includes(e.target.id);
+      });
+      if (match) match.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+
+sections.forEach(s => observer.observe(s));
+
+// ── Nav search filter ─────────────────────────────────────
+function filterNav(query) {
+  const q = query.toLowerCase();
+  navItems.forEach(item => {
+    const text = item.textContent.toLowerCase();
+    item.style.display = (!q || text.includes(q)) ? '' : 'none';
+  });
+  document.querySelectorAll('.nav-section-label').forEach(label => {
+    const section = label.closest('.nav-section');
+    const visible = [...section.querySelectorAll('.nav-item')]
+      .some(i => i.style.display !== 'none');
+    label.style.display = visible ? '' : 'none';
+  });
+}
+
+// ── Keyboard shortcut ─────────────────────────────────────
+document.addEventListener('keydown', e => {
+  if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('searchInput').focus();
+  }
+});
+</script>
+</body>
+</html>
