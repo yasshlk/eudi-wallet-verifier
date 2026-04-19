@@ -185,7 +185,7 @@ export default function LandingScreen() {
       </nav>
 
       {/* ── Hero ────────────────────────────────────────────────────────── */}
-      <section className="pt-32 pb-24 px-6">
+      <section className="pt-32 pb-12 px-6">
         <div className="max-w-4xl mx-auto text-center">
           {/* Badge */}
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 text-emerald-400 text-xs font-medium mb-8">
@@ -257,7 +257,7 @@ export default function LandingScreen() {
       </section>
 
       {/* ── How it works ────────────────────────────────────────────────── */}
-      <section id="how-it-works" className="py-24 px-6 border-t border-white/[0.06]">
+      <section id="how-it-works" className="pt-8 pb-24 px-6 border-t border-white/[0.06]">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-16">
             <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest mb-3">How it works</p>
