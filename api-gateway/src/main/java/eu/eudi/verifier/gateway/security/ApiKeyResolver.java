@@ -6,12 +6,15 @@ package eu.eudi.verifier.gateway.security;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -25,6 +28,7 @@ import java.util.Optional;
  * <ul>
  *   <li>Sets {@link TenantContext#setEnvironment(String)} for the current thread</li>
  *   <li>Validates the key prefix convention and warns on mismatch</li>
+ *   <li>Fires a non-blocking {@code UPDATE api_keys SET last_used_at = NOW()} (best-effort)</li>
  * </ul>
  */
 @Component
@@ -32,20 +36,29 @@ public class ApiKeyResolver {
 
     private static final Logger log = LoggerFactory.getLogger(ApiKeyResolver.class);
 
+    private static final String LOOKUP_SQL = """
+        SELECT ak.tenant_id, t.name, t.plan_name, t.monthly_quota, ak.environment
+        FROM api_keys ak
+        JOIN tenants t ON t.id = ak.tenant_id
+        WHERE ak.key_hash = ?
+          AND ak.revoked_at IS NULL
+          AND t.deleted_at IS NULL
+          AND t.suspended_at IS NULL
+        """;
+
+    private final JdbcTemplate jdbc;
+
+    public ApiKeyResolver(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
     /**
-     * Resolve an API key to a tenant context.
+     * Resolve an API key to a tenant context via a real JDBC lookup.
      *
-     * <p>In production: hash the key, look up in {@code api_keys} table, load tenant via RLS.
-     * The SELECT must include the {@code environment} column:
-     * <pre>
-     * SELECT ak.tenant_id, t.slug, t.plan, t.monthly_quota, ak.environment
-     * FROM api_keys ak
-     * JOIN tenants t ON t.id = ak.tenant_id
-     * WHERE ak.key_hash = ?
-     *   AND ak.revoked_at IS NULL
-     * </pre>
-     *
-     * <p>For now returns a stub tenant for integration testing.
+     * <p>Hashes the raw key with SHA-256, queries {@code api_keys} joined to
+     * {@code tenants}, and returns a populated {@link TenantContext} on match.
+     * Returns {@link Optional#empty()} when the key is unknown, revoked, or the
+     * tenant is suspended/deleted.
      */
     public Optional<TenantContext> resolve(String rawApiKey) {
         if (rawApiKey == null || rawApiKey.isBlank()) {
@@ -56,39 +69,38 @@ public class ApiKeyResolver {
             rawApiKey.substring(0, Math.min(8, rawApiKey.length())),
             keyHash.substring(0, 8));
 
-        // TODO: DB lookup — SELECT tenant_id, slug, plan, monthly_quota, environment
-        //                   FROM api_keys ak JOIN tenants t ON t.id = ak.tenant_id
-        //                   WHERE ak.key_hash = ? AND ak.revoked_at IS NULL
-        // Derive environment from stub key prefix for now
-        String environment = deriveEnvironmentFromPrefix(rawApiKey);
+        List<Map<String, Object>> rows = jdbc.queryForList(LOOKUP_SQL, keyHash);
+        if (rows.isEmpty()) {
+            log.debug("API key not found or revoked: hash_prefix={}", keyHash.substring(0, 8));
+            return Optional.empty();
+        }
+
+        Map<String, Object> row = rows.get(0);
+        String tenantId   = row.get("tenant_id").toString();
+        String tenantName = (String) row.get("name");
+        String planName   = (String) row.get("plan_name");
+        long   quota      = ((Number) row.get("monthly_quota")).longValue();
+        String environment = (String) row.get("environment");
 
         // Validate key prefix convention and warn on mismatch
         validatePrefixEnvironmentConsistency(rawApiKey, environment);
 
-        // Propagate environment and tenantId into the thread-local context for this request
+        // Propagate tenant ID and environment into the thread-local context for this request
+        TenantContext.setTenantId(tenantId);
         TenantContext.setEnvironment(environment);
-        TenantContext.setTenantId("tenant-dev"); // TODO: set from DB row after real lookup
 
-        return Optional.of(new TenantContext(
-            "tenant-dev",
-            "dev",
-            "starter",
-            1000L
-        ));
+        // Best-effort last_used_at update — never fail the request because of this
+        try {
+            jdbc.update("UPDATE api_keys SET last_used_at = NOW() WHERE key_hash = ?", keyHash);
+        } catch (Exception ex) {
+            log.warn("Failed to update last_used_at for key hash_prefix={}: {}",
+                keyHash.substring(0, 8), ex.getMessage());
+        }
+
+        return Optional.of(new TenantContext(tenantId, tenantName, planName, quota));
     }
 
     // ── Private helpers ────────────────────────────────────────────────────────
-
-    /**
-     * Derives the environment from the key prefix for the stub implementation.
-     * Real DB lookup will read the {@code environment} column directly.
-     */
-    private String deriveEnvironmentFromPrefix(String rawApiKey) {
-        if (rawApiKey.startsWith("sk_test_")) {
-            return "SANDBOX";
-        }
-        return "PRODUCTION";
-    }
 
     /**
      * Validates that the key prefix matches the stored environment and logs a

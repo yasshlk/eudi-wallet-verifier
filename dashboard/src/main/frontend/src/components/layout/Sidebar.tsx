@@ -313,6 +313,29 @@ export default function Sidebar() {
           </div>
         </nav>
 
+        {/* Sign out — clears API key and redirects to /login */}
+        <div className="px-2 pb-2 border-t border-border-subtle pt-2">
+          <button
+            onClick={() => {
+              localStorage.removeItem('eudi_api_key')
+              window.location.href = '/login'
+            }}
+            title={collapsed ? 'Sign out' : undefined}
+            className={`
+              w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
+              text-text-muted/50 hover:text-red-400 hover:bg-red-500/[0.06] transition-colors
+              ${collapsed ? 'justify-center' : ''}
+            `}
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+              <polyline points="16 17 21 12 16 7" />
+              <line x1="21" y1="12" x2="9" y2="12" />
+            </svg>
+            {!collapsed && <span className="truncate">Sign out</span>}
+          </button>
+        </div>
+
         {/* Expand button when collapsed */}
         {collapsed && (
           <div className="py-4 px-2 border-t border-border-subtle">
