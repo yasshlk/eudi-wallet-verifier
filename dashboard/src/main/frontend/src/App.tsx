@@ -13,6 +13,7 @@ import AdminTenantsScreen from './screens/admin/AdminTenantsScreen'
 import AdminTenantDetailScreen from './screens/admin/AdminTenantDetailScreen'
 import AdminUsageOverviewScreen from './screens/admin/AdminUsageOverviewScreen'
 import LoginScreen from './screens/LoginScreen'
+import SignupScreen from './screens/SignupScreen'
 
 // ── Auth guard ─────────────────────────────────────────────────────────────
 
@@ -29,8 +30,9 @@ export default function App() {
     <BrowserRouter>
       <AdminAuthProvider>
         <Routes>
-          {/* Public route */}
+          {/* Public routes */}
           <Route path="/login" element={<LoginScreen />} />
+          <Route path="/signup" element={<SignupScreen />} />
 
           {/* Protected routes — require API key */}
           <Route
