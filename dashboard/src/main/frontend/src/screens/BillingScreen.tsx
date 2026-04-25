@@ -109,8 +109,8 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
       </td>
       <td className="px-5 py-3.5">
         {invoice.status === 'paid' ? (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-900/40 text-emerald-400 border border-emerald-800/50">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-950/40 text-violet-400 border border-violet-800/50">
+            <span className="w-1.5 h-1.5 rounded-full bg-violet-500 flex-shrink-0" />
             Paid
           </span>
         ) : (
@@ -124,7 +124,7 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
         {invoice.pdfUrl ? (
           <a
             href={invoice.pdfUrl}
-            className="inline-flex items-center gap-1.5 text-xs text-accent hover:text-emerald-300 transition-colors"
+            className="inline-flex items-center gap-1.5 text-xs text-accent hover:text-violet-300 transition-colors"
             aria-label={`Download PDF for ${invoice.period}`}
             download
           >

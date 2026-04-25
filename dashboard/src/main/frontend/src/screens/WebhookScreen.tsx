@@ -183,7 +183,7 @@ export default function WebhookScreen() {
         row.http_code !== null ? (
           <span
             className={`font-mono text-xs font-semibold ${
-              row.http_code >= 200 && row.http_code < 300 ? 'text-emerald-400' : 'text-danger'
+              row.http_code >= 200 && row.http_code < 300 ? 'text-violet-400' : 'text-danger'
             }`}
           >
             {row.http_code}
@@ -247,11 +247,11 @@ export default function WebhookScreen() {
 
         {/* Success notification */}
         {saveSuccess && (
-          <div className="flex items-center gap-2 mt-3 p-2.5 rounded-md bg-emerald-900/20 border border-emerald-800/40 animate-fade-in">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <div className="flex items-center gap-2 mt-3 p-2.5 rounded-md bg-violet-950/20 border border-violet-800/40 animate-fade-in">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9333ea" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
-            <p className="text-xs text-emerald-400">Webhook URL updated successfully.</p>
+            <p className="text-xs text-violet-400">Webhook URL updated successfully.</p>
           </div>
         )}
       </div>
@@ -295,7 +295,7 @@ export default function WebhookScreen() {
                 </div>
               ) : urlInput && !urlError ? (
                 <div className="flex items-center gap-1.5 mt-1.5">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#9333ea" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12" />
                   </svg>
                   <p className="text-xs text-accent">Valid HTTPS endpoint</p>
@@ -373,7 +373,7 @@ export default function WebhookScreen() {
               {['1s', '2s', '4s', '8s', '16s'].map((t) => (
                 <span
                   key={t}
-                  className="inline-block px-2 py-0.5 rounded text-xs font-mono text-emerald-400 bg-emerald-900/30 border border-emerald-800/40"
+                  className="inline-block px-2 py-0.5 rounded text-xs font-mono text-violet-400 bg-violet-950/30 border border-violet-800/40"
                 >
                   {t}
                 </span>
@@ -408,7 +408,7 @@ export default function WebhookScreen() {
               <div
                 className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium animate-fade-in ${
                   testResult.ok
-                    ? 'bg-emerald-900/20 border border-emerald-800/40 text-emerald-400'
+                    ? 'bg-violet-950/20 border border-violet-800/40 text-violet-400'
                     : 'bg-red-900/20 border border-red-800/40 text-red-400'
                 }`}
               >

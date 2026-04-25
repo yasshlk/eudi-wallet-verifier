@@ -36,7 +36,7 @@ export default function CostWidget({ summary }: CostWidgetProps) {
         <div>
           <p className="text-xs text-text-muted uppercase tracking-widest mb-1.5">Current Plan</p>
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-900/50 text-emerald-400 border border-emerald-700/40 tracking-wide">
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-violet-950/50 text-violet-400 border border-violet-700/40 tracking-wide">
               {plan}
             </span>
             <span className="text-text-muted text-xs">€149 / month</span>
@@ -81,8 +81,8 @@ export default function CostWidget({ summary }: CostWidgetProps) {
               style={{
                 width: `${usagePercent}%`,
                 background: isNearLimit
-                  ? 'linear-gradient(90deg, #10b981, #f59e0b)'
-                  : '#10b981',
+                  ? 'linear-gradient(90deg, #9333ea, #f59e0b)'
+                  : '#9333ea',
                 boxShadow: isNearLimit
                   ? '0 0 8px rgba(245, 158, 11, 0.5)'
                   : '0 0 8px rgba(16, 185, 129, 0.45)',

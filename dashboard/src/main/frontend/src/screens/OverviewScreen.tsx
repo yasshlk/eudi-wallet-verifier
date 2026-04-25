@@ -4,13 +4,13 @@ import DailyUsageChart from '../components/billing/DailyUsageChart'
 // ── KPI helpers ────────────────────────────────────────────────────────────
 
 function successRateColor(rate: number): string {
-  if (rate >= 0.99) return 'text-emerald-400'
+  if (rate >= 0.99) return 'text-violet-400'
   if (rate >= 0.97) return 'text-amber-400'
   return 'text-red-400'
 }
 
 function latencyColor(p95: number): string {
-  if (p95 < 500) return 'text-emerald-400'
+  if (p95 < 500) return 'text-violet-400'
   if (p95 < 2000) return 'text-amber-400'
   return 'text-red-400'
 }
@@ -42,7 +42,7 @@ interface KpiTileProps {
 
 function KpiTile({ label, value, valueColor = 'text-text-primary', subtitle, loading }: KpiTileProps) {
   return (
-    <div className="bg-[#0d1424] border border-white/[0.08] rounded-xl p-5 flex flex-col gap-2">
+    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16 }} className="p-5 flex flex-col gap-2">
       <p className="text-[10px] font-semibold uppercase tracking-widest text-text-muted select-none">
         {label}
       </p>
@@ -78,16 +78,18 @@ function QuotaBar({ used, limit, loading }: QuotaBarProps) {
 
   const fillClass = isWarning
     ? 'bg-gradient-to-r from-amber-500 to-orange-500'
-    : 'bg-emerald-500'
+    : ''
 
-  const glowStyle = isElevated && !isWarning
-    ? { boxShadow: '0 0 8px rgba(16,185,129,0.5)' }
+  const fillStyle = isElevated && !isWarning
+    ? { background: '#9333ea', boxShadow: '0 0 8px rgba(147,51,234,0.5)' }
     : isWarning
     ? { boxShadow: '0 0 8px rgba(245,158,11,0.5)' }
+    : !isWarning
+    ? { background: '#9333ea' }
     : {}
 
   return (
-    <div className="bg-[#0d1424] border border-white/[0.08] rounded-xl p-5 flex flex-col gap-4">
+    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16 }} className="p-5 flex flex-col gap-4">
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-widest text-text-muted mb-1 select-none">
           Quota Usage
@@ -118,7 +120,7 @@ function QuotaBar({ used, limit, loading }: QuotaBarProps) {
           >
             <div
               className={`h-full rounded-full transition-all duration-700 ${fillClass}`}
-              style={{ width: `${pct}%`, ...glowStyle }}
+              style={{ width: `${pct}%`, ...fillStyle }}
             />
           </div>
           <div className="flex items-center justify-between">
@@ -130,7 +132,7 @@ function QuotaBar({ used, limit, loading }: QuotaBarProps) {
 
       {!loading && (
         <p className="text-xs text-text-muted/70 border-t border-white/[0.06] pt-3">
-          Upgrade to <span className="text-emerald-400 font-medium">Growth</span> for 10× more capacity at €499/mo
+          Upgrade to <span style={{ color: '#a78bfa' }} className="font-medium">Growth</span> for 10× more capacity at €499/mo
         </p>
       )}
     </div>
@@ -174,7 +176,7 @@ function TopClaimTypes({ items, loading }: ClaimTypesProps) {
                 </span>
                 <div className="flex-1 h-2 rounded-full bg-white/[0.06] overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-emerald-500/80 transition-all duration-500"
+                    className="h-full rounded-full bg-violet-600/80 transition-all duration-500"
                     style={{ width: `${barPct}%` }}
                   />
                 </div>

@@ -9,7 +9,7 @@ function formatCurrency(amount: number): string {
 const PLAN_BADGE: Record<Plan, string> = {
   starter: 'bg-white/[0.07] text-text-muted border border-white/[0.1]',
   growth: 'bg-blue-900/40 text-blue-400 border border-blue-800/50',
-  scale: 'bg-emerald-900/40 text-emerald-400 border border-emerald-800/50',
+  scale: 'bg-violet-950/40 text-violet-400 border border-violet-800/50',
 }
 const PLAN_LABELS: Record<Plan, string> = { starter: 'Starter', growth: 'Growth', scale: 'Scale' }
 

@@ -7,14 +7,14 @@ html {
 }
 
 :root {
-  --bg-primary: #0a0e1a;
-  --bg-surface: #111827;
-  --bg-hover: #1f2937;
-  --accent: #10b981;
-  --accent-dim: #064e3b;
+  --bg-primary: #05010f;
+  --bg-surface: #0d0520;
+  --bg-hover: #1a0d38;
+  --accent: #9333ea;
+  --accent-dim: #4c1d95;
   --text-primary: #f9fafb;
   --text-muted: #6b7280;
-  --border: #1f2937;
+  --border: #1f1035;
   --danger: #ef4444;
   --warning: #f59e0b;
 
@@ -70,6 +70,6 @@ body {
 
 /* Selection */
 ::selection {
-  background: #064e3b;
+  background: #4c1d95;
   color: #f9fafb;
 }

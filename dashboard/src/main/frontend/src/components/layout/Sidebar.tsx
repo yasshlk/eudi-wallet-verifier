@@ -140,6 +140,94 @@ const adminNavItems: NavItem[] = [
   { path: '/admin/usage', label: 'Usage Overview', icon: <UsageOverviewIcon /> },
 ]
 
+const styles = {
+  sidebar: {
+    background: '#07030f',
+    borderRight: '1px solid rgba(255,255,255,0.06)',
+  },
+  logoBorder: {
+    borderBottom: '1px solid rgba(255,255,255,0.06)',
+  },
+  logoIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: 7,
+    background: 'linear-gradient(135deg, #9333ea 0%, #6d28d9 100%)',
+    border: '1px solid rgba(147,51,234,0.4)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  logoText: {
+    fontWeight: 600,
+    fontSize: 13,
+    color: '#f9fafb',
+    letterSpacing: '0.03em',
+  },
+  navItemDefault: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 10,
+    padding: '9px 12px',
+    borderRadius: 6,
+    fontSize: 13,
+    fontWeight: 500,
+    color: 'rgba(255,255,255,0.4)',
+    transition: 'background 0.15s, color 0.15s',
+    cursor: 'pointer',
+    textDecoration: 'none',
+    border: 'none',
+    background: 'transparent',
+    position: 'relative' as const,
+    borderLeft: '2px solid transparent',
+  },
+  navItemActive: {
+    background: 'rgba(147,51,234,0.12)',
+    borderLeft: '2px solid #9333ea',
+    color: '#f9fafb',
+    borderRadius: 6,
+  },
+  sectionLabel: {
+    padding: '0 12px 6px',
+    fontSize: 10,
+    fontWeight: 600,
+    color: 'rgba(255,255,255,0.2)',
+    textTransform: 'uppercase' as const,
+    letterSpacing: '0.1em',
+    userSelect: 'none' as const,
+  },
+  divider: {
+    borderTop: '1px solid rgba(255,255,255,0.06)',
+  },
+  bottomBorder: {
+    borderTop: '1px solid rgba(255,255,255,0.06)',
+  },
+  collapseBtn: {
+    color: 'rgba(255,255,255,0.3)',
+    background: 'transparent',
+    border: 'none',
+    cursor: 'pointer',
+    padding: 4,
+    borderRadius: 4,
+    transition: 'color 0.15s',
+  },
+  tooltip: {
+    position: 'absolute' as const,
+    left: '100%',
+    marginLeft: 8,
+    padding: '4px 8px',
+    background: '#1a0f2e',
+    color: '#f9fafb',
+    fontSize: 12,
+    borderRadius: 4,
+    whiteSpace: 'nowrap' as const,
+    border: '1px solid rgba(255,255,255,0.08)',
+    pointerEvents: 'none' as const,
+    zIndex: 50,
+  },
+}
+
 export default function Sidebar() {
   const [collapsed, setCollapsed] = useState(false)
   const [loginOpen, setLoginOpen] = useState(false)
@@ -160,8 +248,9 @@ export default function Sidebar() {
       />
 
       <aside
+        style={styles.sidebar}
         className={`
-          flex flex-col bg-bg-surface border-r border-border-subtle
+          flex flex-col
           transition-all duration-300 ease-out
           ${collapsed ? 'w-16' : 'w-60'}
           fixed lg:relative z-30 h-full lg:h-auto
@@ -170,22 +259,25 @@ export default function Sidebar() {
         aria-label="Main navigation"
       >
         {/* Logo area */}
-        <div className={`flex items-center h-16 border-b border-border-subtle px-4 ${collapsed ? 'justify-center' : 'justify-between'}`}>
+        <div
+          style={styles.logoBorder}
+          className={`flex items-center h-16 px-4 ${collapsed ? 'justify-center' : 'justify-between'}`}
+        >
           {!collapsed && (
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="w-7 h-7 rounded-md bg-accent-dim border border-accent/30 flex items-center justify-center flex-shrink-0">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <div style={styles.logoIcon}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                 </svg>
               </div>
-              <span className="font-semibold text-sm text-text-primary tracking-wide truncate">
+              <span style={styles.logoText} className="truncate">
                 EUDI Verifier
               </span>
             </div>
           )}
           {collapsed && (
-            <div className="w-7 h-7 rounded-md bg-accent-dim border border-accent/30 flex items-center justify-center">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <div style={styles.logoIcon}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
             </div>
@@ -193,7 +285,8 @@ export default function Sidebar() {
           {!collapsed && (
             <button
               onClick={() => setCollapsed(true)}
-              className="text-text-muted hover:text-text-primary transition-colors p-1 rounded"
+              style={styles.collapseBtn}
+              className="hover:!text-white transition-colors"
               aria-label="Collapse sidebar"
             >
               <ChevronIcon collapsed={false} />
@@ -202,7 +295,7 @@ export default function Sidebar() {
         </div>
 
         {/* Nav items */}
-        <nav className="flex-1 py-4 px-2 space-y-1 overflow-y-auto" aria-label="Primary">
+        <nav className="flex-1 py-3 px-2 space-y-0.5 overflow-y-auto" aria-label="Primary">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path
             return (
@@ -210,27 +303,23 @@ export default function Sidebar() {
                 key={item.path}
                 to={item.path}
                 title={collapsed ? item.label : undefined}
-                className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
-                  transition-all duration-150 group relative
-                  ${isActive
-                    ? 'bg-accent-dim text-accent border border-accent/20'
-                    : 'text-text-muted hover:text-text-primary hover:bg-bg-hover'
-                  }
-                  ${collapsed ? 'justify-center' : ''}
-                `}
+                style={{
+                  ...styles.navItemDefault,
+                  ...(isActive ? styles.navItemActive : {}),
+                  ...(collapsed ? { justifyContent: 'center' } : {}),
+                }}
+                className={`group ${!isActive ? 'hover:!bg-white/[0.04] hover:!text-white' : ''}`}
               >
-                <span className={`flex-shrink-0 ${isActive ? 'text-accent' : ''}`}>
+                <span
+                  style={{ flexShrink: 0, color: isActive ? '#a78bfa' : 'inherit' }}
+                >
                   {item.icon}
                 </span>
                 {!collapsed && (
                   <span className="truncate">{item.label}</span>
                 )}
-                {isActive && !collapsed && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-accent flex-shrink-0" />
-                )}
                 {collapsed && (
-                  <span className="absolute left-full ml-2 px-2 py-1 bg-bg-hover text-text-primary text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 border border-border-subtle">
+                  <span style={styles.tooltip} className="opacity-0 group-hover:opacity-100 transition-opacity">
                     {item.label}
                   </span>
                 )}
@@ -239,9 +328,9 @@ export default function Sidebar() {
           })}
 
           {/* Admin section */}
-          <div className="pt-4 mt-2 border-t border-white/[0.06]">
+          <div style={{ paddingTop: 16, marginTop: 8, ...styles.divider }}>
             {!collapsed && (
-              <p className="px-3 mb-2 text-[10px] font-semibold text-text-muted/50 uppercase tracking-widest select-none">
+              <p style={styles.sectionLabel}>
                 Admin
               </p>
             )}
@@ -255,36 +344,36 @@ export default function Sidebar() {
                       key={item.path}
                       to={item.path}
                       title={collapsed ? item.label : undefined}
-                      className={`
-                        flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
-                        transition-all duration-150 group relative
-                        ${isActive
-                          ? 'bg-accent-dim/60 text-accent/90 border border-accent/15'
-                          : 'text-text-muted hover:text-text-primary hover:bg-bg-hover'
-                        }
-                        ${collapsed ? 'justify-center' : ''}
-                      `}
+                      style={{
+                        ...styles.navItemDefault,
+                        ...(isActive ? styles.navItemActive : {}),
+                        ...(collapsed ? { justifyContent: 'center' } : {}),
+                      }}
+                      className={`group ${!isActive ? 'hover:!bg-white/[0.04] hover:!text-white' : ''}`}
                     >
-                      <span className={`flex-shrink-0 ${isActive ? 'text-accent/80' : ''}`}>
+                      <span style={{ flexShrink: 0, color: isActive ? '#a78bfa' : 'inherit' }}>
                         {item.icon}
                       </span>
                       {!collapsed && <span className="truncate">{item.label}</span>}
-                      {isActive && !collapsed && (
-                        <span className="ml-auto w-1.5 h-1.5 rounded-full bg-accent/70 flex-shrink-0" />
-                      )}
                       {collapsed && (
-                        <span className="absolute left-full ml-2 px-2 py-1 bg-bg-hover text-text-primary text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 border border-border-subtle">
+                        <span style={styles.tooltip} className="opacity-0 group-hover:opacity-100 transition-opacity">
                           {item.label}
                         </span>
                       )}
                     </NavLink>
                   )
                 })}
-                {/* Logout */}
+                {/* Logout admin */}
                 {!collapsed && (
                   <button
                     onClick={() => { logout(); if (isAdminRoute) navigate('/api-keys') }}
-                    className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium text-text-muted/60 hover:text-red-400 hover:bg-red-500/[0.06] transition-colors mt-0.5"
+                    style={{
+                      ...styles.navItemDefault,
+                      width: '100%',
+                      color: 'rgba(255,255,255,0.25)',
+                      marginTop: 2,
+                    }}
+                    className="hover:!text-red-400 hover:!bg-red-500/[0.06] transition-colors"
                   >
                     <LockIcon />
                     <span className="truncate">Sign out admin</span>
@@ -295,16 +384,18 @@ export default function Sidebar() {
               <button
                 onClick={() => setLoginOpen(true)}
                 title={collapsed ? 'Admin login' : undefined}
-                className={`
-                  w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
-                  text-text-muted/50 hover:text-text-muted hover:bg-bg-hover transition-colors
-                  ${collapsed ? 'justify-center' : ''}
-                `}
+                style={{
+                  ...styles.navItemDefault,
+                  width: '100%',
+                  color: 'rgba(255,255,255,0.25)',
+                  ...(collapsed ? { justifyContent: 'center' } : {}),
+                }}
+                className="group hover:!text-white/50 hover:!bg-white/[0.04] transition-colors"
               >
                 <LockIcon />
                 {!collapsed && <span className="truncate">Admin</span>}
                 {collapsed && (
-                  <span className="absolute left-full ml-2 px-2 py-1 bg-bg-hover text-text-primary text-xs rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-50 border border-border-subtle">
+                  <span style={styles.tooltip} className="opacity-0 group-hover:opacity-100 transition-opacity">
                     Admin login
                   </span>
                 )}
@@ -314,18 +405,20 @@ export default function Sidebar() {
         </nav>
 
         {/* Sign out — clears API key and redirects to /login */}
-        <div className="px-2 pb-2 border-t border-border-subtle pt-2">
+        <div style={styles.bottomBorder} className="px-2 pb-2 pt-2">
           <button
             onClick={() => {
               localStorage.removeItem('eudi_api_key')
               window.location.href = '/'
             }}
             title={collapsed ? 'Sign out' : undefined}
-            className={`
-              w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium
-              text-text-muted/50 hover:text-red-400 hover:bg-red-500/[0.06] transition-colors
-              ${collapsed ? 'justify-center' : ''}
-            `}
+            style={{
+              ...styles.navItemDefault,
+              width: '100%',
+              color: 'rgba(255,255,255,0.25)',
+              ...(collapsed ? { justifyContent: 'center' } : {}),
+            }}
+            className="hover:!text-red-400 hover:!bg-red-500/[0.06] transition-colors"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -338,10 +431,11 @@ export default function Sidebar() {
 
         {/* Expand button when collapsed */}
         {collapsed && (
-          <div className="py-4 px-2 border-t border-border-subtle">
+          <div style={styles.bottomBorder} className="py-4 px-2">
             <button
               onClick={() => setCollapsed(false)}
-              className="w-full flex items-center justify-center p-2 rounded-md text-text-muted hover:text-text-primary hover:bg-bg-hover transition-colors"
+              style={{ ...styles.collapseBtn, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 8 }}
+              className="hover:!text-white hover:!bg-white/[0.04] transition-colors rounded-md"
               aria-label="Expand sidebar"
             >
               <ChevronIcon collapsed={true} />
@@ -352,7 +446,8 @@ export default function Sidebar() {
 
       {/* Mobile toggle button */}
       <button
-        className="lg:hidden fixed bottom-4 left-4 z-40 w-10 h-10 rounded-full bg-accent flex items-center justify-center shadow-lg"
+        className="lg:hidden fixed bottom-4 left-4 z-40 w-10 h-10 rounded-full flex items-center justify-center shadow-lg"
+        style={{ background: 'linear-gradient(135deg, #9333ea 0%, #6d28d9 100%)' }}
         onClick={() => setCollapsed(false)}
         aria-label="Open navigation"
       >
