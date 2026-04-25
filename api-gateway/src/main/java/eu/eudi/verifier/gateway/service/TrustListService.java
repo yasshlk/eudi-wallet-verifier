@@ -1,8 +1,12 @@
 package eu.eudi.verifier.gateway.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.eudi.verifier.core.cache.CaffeineTrustedIssuerRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.w3c.dom.Document;
@@ -26,9 +30,13 @@ import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Fetches the EU List Of Trusted Lists (LOTL) from ec.europa.eu, verifies the
@@ -68,16 +76,34 @@ public class TrustListService {
     private static final String IDV_SERVICE_TYPE =
         "http://uri.etsi.org/TrstSvr/Svctype/IdV";
 
+    /** Redis key holding the previous LOTL snapshot as JSON (Map&lt;serviceId, status&gt;). */
+    static final String LOTL_SNAPSHOT_KEY = "lotl:snapshot";
+
+    /** Status substrings that indicate a revocation-class transition. */
+    private static final Set<String> REVOKED_KEYWORDS =
+        Set.of("withdrawn", "revoked", "suspended", "deprecated");
+
     private final JdbcTemplate jdbc;
     private final CaffeineTrustedIssuerRegistry registry;
     private final MetricsService metricsService;
+    private final StringRedisTemplate redis;
+    private final ApplicationEventPublisher eventPublisher;
+    private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
     private volatile Instant lastSuccessfulRefresh = null;
 
-    public TrustListService(JdbcTemplate jdbc, CaffeineTrustedIssuerRegistry registry, MetricsService metricsService) {
+    public TrustListService(JdbcTemplate jdbc,
+                            CaffeineTrustedIssuerRegistry registry,
+                            MetricsService metricsService,
+                            StringRedisTemplate redis,
+                            ApplicationEventPublisher eventPublisher,
+                            ObjectMapper objectMapper) {
         this.jdbc = jdbc;
         this.registry = registry;
         this.metricsService = metricsService;
+        this.redis = redis;
+        this.eventPublisher = eventPublisher;
+        this.objectMapper = objectMapper;
         this.httpClient = HttpClient.newBuilder()
             .connectTimeout(CONNECT_TIMEOUT)
             .build();
@@ -142,6 +168,9 @@ public class TrustListService {
         }
 
         int count = upsertTspEntries(doc);
+
+        // Diff current snapshot against previous — publish event on revocations
+        diffAndPublishRevocations(doc);
 
         // Reload Caffeine cache from the now-updated DB-backed trust list
         try {
@@ -288,6 +317,91 @@ public class TrustListService {
             did, certHash, tspName, countryCode, serviceType, LOTL_URL);
 
         return 1;
+    }
+
+    // -----------------------------------------------------------------------
+    // LOTL diff — revocation detection
+    // -----------------------------------------------------------------------
+
+    /**
+     * Builds a {@code serviceId → status} snapshot from the parsed LOTL document,
+     * diffs it against the previous snapshot stored in Redis, detects revocation-class
+     * transitions, publishes a {@link TrustAnchorRevokedEvent} when found, and persists
+     * the new snapshot (no TTL).
+     */
+    private void diffAndPublishRevocations(Document doc) {
+        try {
+            Map<String, String> newSnapshot = buildSnapshotFromDoc(doc);
+
+            // Load previous snapshot from Redis
+            Map<String, String> previousSnapshot = new HashMap<>();
+            String stored = redis.opsForValue().get(LOTL_SNAPSHOT_KEY);
+            if (stored != null && !stored.isBlank()) {
+                try {
+                    previousSnapshot = objectMapper.readValue(
+                        stored, new TypeReference<Map<String, String>>() {});
+                } catch (Exception ex) {
+                    log.warn("TrustList: could not deserialise previous LOTL snapshot — treating as empty: {}",
+                        ex.getMessage());
+                }
+            }
+
+            // Find entries that are now revoked but were not before
+            List<String> revokedNow = new ArrayList<>();
+            for (Map.Entry<String, String> entry : newSnapshot.entrySet()) {
+                String serviceId = entry.getKey();
+                String newStatus = entry.getValue();
+                if (isRevocationStatus(newStatus)) {
+                    String previousStatus = previousSnapshot.get(serviceId);
+                    if (previousStatus == null || !isRevocationStatus(previousStatus)) {
+                        revokedNow.add(serviceId);
+                    }
+                }
+            }
+
+            if (!revokedNow.isEmpty()) {
+                log.warn("TrustList: {} trust anchor(s) newly revoked: {}", revokedNow.size(), revokedNow);
+                eventPublisher.publishEvent(
+                    new TrustAnchorRevokedEvent(revokedNow, Instant.now()));
+            }
+
+            // Persist new snapshot (no TTL — snapshot must survive restarts)
+            redis.opsForValue().set(LOTL_SNAPSHOT_KEY,
+                objectMapper.writeValueAsString(newSnapshot));
+
+        } catch (Exception ex) {
+            log.warn("TrustList: LOTL diff/snapshot failed — alerts suppressed this cycle: {}",
+                ex.getMessage());
+        }
+    }
+
+    /**
+     * Extracts {@code serviceId → ServiceStatus} pairs from all TSPService nodes.
+     * The serviceId is the ServiceDigitalIdentity/X509SubjectName when available,
+     * falling back to the index-prefixed ServiceTypeIdentifier.
+     */
+    private Map<String, String> buildSnapshotFromDoc(Document doc) {
+        Map<String, String> snapshot = new HashMap<>();
+        NodeList services = doc.getElementsByTagNameNS("*", "TSPService");
+        for (int i = 0; i < services.getLength(); i++) {
+            Element service = (Element) services.item(i);
+            String serviceType = textOf(service, "ServiceTypeIdentifier");
+            String status = textOf(service, "ServiceStatus");
+            String subjectName = textOf(service, "X509SubjectName");
+            String serviceId = (subjectName != null && !subjectName.isBlank())
+                ? subjectName
+                : (serviceType != null ? (i + ":" + serviceType) : String.valueOf(i));
+            if (status != null) {
+                snapshot.put(serviceId, status);
+            }
+        }
+        return snapshot;
+    }
+
+    private static boolean isRevocationStatus(String status) {
+        if (status == null) return false;
+        String lower = status.toLowerCase();
+        return REVOKED_KEYWORDS.stream().anyMatch(lower::contains);
     }
 
     // -----------------------------------------------------------------------

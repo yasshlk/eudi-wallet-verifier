@@ -235,6 +235,8 @@ export default function Sidebar() {
   const navigate = useNavigate()
   const { isAuthenticated, logout } = useAdminAuth()
   const isAdminRoute = location.pathname.startsWith('/admin')
+  const isAdminDashboardRoute = location.pathname.startsWith('/dashboard/admin')
+  const [adminExpanded, setAdminExpanded] = useState(isAdminDashboardRoute)
 
   return (
     <>
@@ -329,25 +331,62 @@ export default function Sidebar() {
 
           {/* Admin section */}
           <div style={{ paddingTop: 16, marginTop: 8, ...styles.divider }}>
-            {!collapsed && (
-              <p style={styles.sectionLabel}>
-                Admin
-              </p>
-            )}
 
             {isAuthenticated ? (
               <>
-                {adminNavItems.map((item) => {
-                  const isActive = location.pathname.startsWith(item.path)
+                {/* Admin group header — collapsible */}
+                {!collapsed && (
+                  <button
+                    onClick={() => setAdminExpanded(prev => !prev)}
+                    style={{
+                      ...styles.navItemDefault,
+                      width: '100%',
+                      color: isAdminDashboardRoute ? '#f9fafb' : 'rgba(255,255,255,0.4)',
+                      ...(isAdminDashboardRoute ? styles.navItemActive : {}),
+                      justifyContent: 'space-between',
+                    }}
+                    className={`group ${!isAdminDashboardRoute ? 'hover:!bg-white/[0.04] hover:!text-white' : ''}`}
+                  >
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span style={{ flexShrink: 0, color: isAdminDashboardRoute ? '#a78bfa' : 'inherit' }}>
+                        <LockIcon />
+                      </span>
+                      <span className="truncate">Admin</span>
+                    </span>
+                    <svg
+                      width="14"
+                      height="14"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      style={{
+                        transform: adminExpanded ? 'rotate(-90deg)' : 'rotate(0deg)',
+                        transition: 'transform 0.2s ease',
+                        flexShrink: 0,
+                        color: 'rgba(255,255,255,0.3)',
+                      }}
+                    >
+                      <path d="M9 18l6-6-6-6" />
+                    </svg>
+                  </button>
+                )}
+
+                {/* Admin children */}
+                {(adminExpanded || collapsed) && adminNavItems.map((item) => {
+                  const isActive = location.pathname.startsWith('/dashboard' + item.path)
                   return (
                     <NavLink
                       key={item.path}
-                      to={item.path}
+                      to={'/dashboard' + item.path}
                       title={collapsed ? item.label : undefined}
                       style={{
                         ...styles.navItemDefault,
                         ...(isActive ? styles.navItemActive : {}),
-                        ...(collapsed ? { justifyContent: 'center' } : {}),
+                        ...(collapsed ? { justifyContent: 'center' } : { paddingLeft: 32 }),
+                        fontSize: 12,
                       }}
                       className={`group ${!isActive ? 'hover:!bg-white/[0.04] hover:!text-white' : ''}`}
                     >
@@ -363,6 +402,7 @@ export default function Sidebar() {
                     </NavLink>
                   )
                 })}
+
                 {/* Logout admin */}
                 {!collapsed && (
                   <button

@@ -192,6 +192,76 @@ function TopClaimTypes({ items, loading }: ClaimTypesProps) {
   )
 }
 
+// ── First Verification Empty State ────────────────────────────────────────
+
+function FirstVerificationCard() {
+  const curlSnippet = `curl -X POST https://api.eudi-verifier.eu/v1/verify \\
+  -H "X-API-Key: sk_test_..." \\
+  -H "Content-Type: application/json" \\
+  -d '{"type": "eu.europa.ec.eudi.pid.1"}'`
+
+  return (
+    <div
+      style={{
+        background: 'rgba(255,255,255,0.02)',
+        border: '1px solid rgba(255,255,255,0.07)',
+        borderRadius: 16,
+        padding: 32,
+        marginBottom: 24,
+      }}
+    >
+      {/* Shield icon */}
+      <div style={{ marginBottom: 16 }}>
+        <svg
+          width="36"
+          height="36"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#a855f7"
+          strokeWidth="1.75"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+      </div>
+
+      <p style={{ fontSize: 16, fontWeight: 700, color: '#f9fafb', marginBottom: 6 }}>
+        Make your first verification
+      </p>
+      <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', marginBottom: 20, lineHeight: 1.6 }}>
+        Use your API key to call the verification endpoint:
+      </p>
+
+      {/* Code block */}
+      <pre
+        style={{
+          background: 'rgba(0,0,0,0.3)',
+          borderRadius: 8,
+          padding: 16,
+          fontFamily: 'monospace',
+          fontSize: 12,
+          color: 'rgba(255,255,255,0.7)',
+          overflowX: 'auto',
+          marginBottom: 20,
+          lineHeight: 1.7,
+          whiteSpace: 'pre',
+        }}
+      >
+        {curlSnippet}
+      </pre>
+
+      <a
+        href="/docs/developer-guide.html"
+        style={{ color: '#a855f7', fontSize: 14, textDecoration: 'none', fontWeight: 500 }}
+      >
+        → View API docs
+      </a>
+    </div>
+  )
+}
+
 // ── Main Screen ────────────────────────────────────────────────────────────
 
 export default function OverviewScreen() {
@@ -201,6 +271,8 @@ export default function OverviewScreen() {
   const p95Fmt = stats ? `${stats.p95_latency_ms}ms` : '—'
   const totalFmt = stats ? formatNumber(stats.total_verifications) : '—'
   const yesterdayFmt = stats ? formatNumber(stats.yesterday_count) : '—'
+
+  const showEmptyState = !isLoading && stats?.total_verifications === 0
 
   return (
     <section aria-labelledby="overview-heading">
@@ -216,6 +288,9 @@ export default function OverviewScreen() {
           Verification activity · current month
         </p>
       </div>
+
+      {/* Empty state — shown only when zero verifications */}
+      {showEmptyState && <FirstVerificationCard />}
 
       {/* KPI tiles — 2-col mobile, 4-col lg */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

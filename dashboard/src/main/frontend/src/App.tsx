@@ -15,6 +15,7 @@ import SandboxScreen from './screens/SandboxScreen'
 import AdminTenantsScreen from './screens/admin/AdminTenantsScreen'
 import AdminTenantDetailScreen from './screens/admin/AdminTenantDetailScreen'
 import AdminUsageOverviewScreen from './screens/admin/AdminUsageOverviewScreen'
+import ConformanceCheckerScreen from './screens/ConformanceCheckerScreen'
 
 // ── Auth guard ─────────────────────────────────────────────────────────────────
 
@@ -36,6 +37,7 @@ export default function App() {
           <Route path="/" element={<LandingScreen />} />
           <Route path="/login" element={<LoginScreen />} />
           <Route path="/signup" element={<SignupScreen />} />
+          <Route path="/tools/conformance" element={<ConformanceCheckerScreen />} />
 
           {/* ── Dashboard — requires API key ───────────────────────────── */}
           <Route

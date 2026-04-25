@@ -1,5 +1,12 @@
 import { Link } from 'react-router-dom'
 
+const NAV_ANCHOR_LINKS: [string, string][] = [
+  ['Features', '#features'],
+  ['How it works', '#how-it-works'],
+  ['Pricing', '#pricing'],
+  ['Docs', '/docs/developer-guide.html'],
+]
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Bold editorial direction — visible gradients, large type, real depth
 // bg:       #05010f  deep near-black purple
@@ -102,8 +109,8 @@ export default function LandingScreen() {
           </div>
 
           {/* Links */}
-          <div style={{ display: 'flex', gap: 32 }}>
-            {[['Features','#features'],['How it works','#how-it-works'],['Pricing','#pricing'],['Docs','/docs/developer-guide.html']].map(([label, href]) => (
+          <div style={{ display: 'flex', gap: 32, alignItems: 'center' }}>
+            {NAV_ANCHOR_LINKS.map(([label, href]) => (
               <a key={label} href={href}
                 style={{ fontSize: 14, color: 'rgba(255,255,255,0.45)', textDecoration: 'none' }}
                 onMouseEnter={e => (e.currentTarget.style.color = '#fff')}
@@ -111,6 +118,13 @@ export default function LandingScreen() {
                 {label}
               </a>
             ))}
+            <Link
+              to="/tools/conformance"
+              style={{ fontSize: 14, color: 'rgba(192,132,252,0.75)', textDecoration: 'none', fontWeight: 500 }}
+              onMouseEnter={e => (e.currentTarget.style.color = '#c084fc')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(192,132,252,0.75)')}>
+              ARF Checker
+            </Link>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -160,22 +174,21 @@ export default function LandingScreen() {
             lineHeight: 1.0,
             marginBottom: 28,
           }}>
-            Verify EU identities
+            eIDAS 2.0 compliance
             <br/>
             <span style={{
               background: 'linear-gradient(135deg, #c084fc 0%, #a78bfa 40%, #818cf8 70%, #60a5fa 100%)',
               WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
               display: 'inline-block',
-            }}>in one API call.</span>
+            }}>for regulated entities.</span>
           </h1>
 
           {/* Subheadline */}
           <p style={{
             fontSize: 19, color: 'rgba(255,255,255,0.45)', lineHeight: 1.65,
-            maxWidth: 560, margin: '0 auto 44px',
+            maxWidth: 600, margin: '0 auto 44px',
           }}>
-            eIDAS 2.0 credential verification for French banks and regulated entities.
-            Sub-200ms. RGPD-native. OVHcloud SecNumCloud.
+            Verify EU digital identity credentials in one API call. Built for French banks and regulated entities. RGPD-native, OVHcloud SecNumCloud.
           </p>
 
           {/* CTAs */}
