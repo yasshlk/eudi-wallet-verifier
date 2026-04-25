@@ -35,7 +35,7 @@ class QuotaServiceSandboxTest {
         redis = mock(StringRedisTemplate.class);
         valueOps = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(valueOps);
-        quotaService = new QuotaService(redis, new SimpleMeterRegistry());
+        quotaService = new QuotaService(redis, new SimpleMeterRegistry(), null, null);
     }
 
     @AfterEach

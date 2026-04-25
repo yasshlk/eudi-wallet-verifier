@@ -46,6 +46,16 @@ management:
       prometheus:
         enabled: true
 
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${SPRING_PROFILES_ACTIVE:dev}
+  release: ${APP_VERSION:unknown}
+  send-default-pii: false
+  traces-sample-rate: 0.05
+  ignored-exceptions-for-type:
+    - org.springframework.web.servlet.NoHandlerFoundException
+    - org.springframework.security.access.AccessDeniedException
+
 eudi:
   verifier:
     client-id: ${VERIFIER_CLIENT_ID:https://verifier.eudi.example.eu}

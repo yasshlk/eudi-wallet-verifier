@@ -46,7 +46,7 @@ class QuotaExceededTest {
         valueOps = mock(ValueOperations.class);
         meterRegistry = new SimpleMeterRegistry();
         when(redis.opsForValue()).thenReturn(valueOps);
-        quotaService = new QuotaService(redis, meterRegistry);
+        quotaService = new QuotaService(redis, meterRegistry, null, null);
     }
 
     // ── Helper ──────────────────────────────────────────────────────────────

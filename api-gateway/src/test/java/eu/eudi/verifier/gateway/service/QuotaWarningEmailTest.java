@@ -64,11 +64,11 @@ class QuotaWarningEmailTest {
         when(valueOps.increment(anyString())).thenReturn(800L);
         // Redis key absent → allow dispatch
         when(valueOps.setIfAbsent(
-            argThat(k -> k.contains("warn:80")), eq("1"), any(Duration.class)))
+            argThat(k -> k != null && k.contains("warn:80")), eq("1"), any(Duration.class)))
             .thenReturn(Boolean.TRUE);
         // 100% warn key already set (so it doesn't fire)
         when(valueOps.setIfAbsent(
-            argThat(k -> k.contains("warn:100")), eq("1"), any(Duration.class)))
+            argThat(k -> k != null && k.contains("warn:100")), eq("1"), any(Duration.class)))
             .thenReturn(Boolean.FALSE);
 
         quotaService.checkAndIncrement(TENANT_ID);
@@ -84,7 +84,7 @@ class QuotaWarningEmailTest {
         when(valueOps.increment(anyString())).thenReturn(851L);
         // Redis key already set → dedup prevents dispatch
         when(valueOps.setIfAbsent(
-            argThat(k -> k.contains("warn:80")), eq("1"), any(Duration.class)))
+            argThat(k -> k != null && k.contains("warn:80")), eq("1"), any(Duration.class)))
             .thenReturn(Boolean.FALSE);
 
         quotaService.checkAndIncrement(TENANT_ID);
@@ -111,7 +111,7 @@ class QuotaWarningEmailTest {
         // count already at limit → throws, but 100% warning fires before the throw
         when(valueOps.get(anyString())).thenReturn("1000");
         when(valueOps.setIfAbsent(
-            argThat(k -> k.contains("warn:100")), eq("1"), any(Duration.class)))
+            argThat(k -> k != null && k.contains("warn:100")), eq("1"), any(Duration.class)))
             .thenReturn(Boolean.TRUE);
 
         try {
@@ -130,7 +130,7 @@ class QuotaWarningEmailTest {
         when(valueOps.get(anyString())).thenReturn("1000");
         // Redis key already set → dedup prevents dispatch
         when(valueOps.setIfAbsent(
-            argThat(k -> k.contains("warn:100")), eq("1"), any(Duration.class)))
+            argThat(k -> k != null && k.contains("warn:100")), eq("1"), any(Duration.class)))
             .thenReturn(Boolean.FALSE);
 
         try {
@@ -150,11 +150,11 @@ class QuotaWarningEmailTest {
         when(valueOps.increment(anyString())).thenReturn(1000L);
         // 80% key already fired this month
         when(valueOps.setIfAbsent(
-            argThat(k -> k.contains("warn:80")), eq("1"), any(Duration.class)))
+            argThat(k -> k != null && k.contains("warn:80")), eq("1"), any(Duration.class)))
             .thenReturn(Boolean.FALSE);
         // 100% key absent → allow dispatch
         when(valueOps.setIfAbsent(
-            argThat(k -> k.contains("warn:100")), eq("1"), any(Duration.class)))
+            argThat(k -> k != null && k.contains("warn:100")), eq("1"), any(Duration.class)))
             .thenReturn(Boolean.TRUE);
 
         quotaService.checkAndIncrement(TENANT_ID);
@@ -170,7 +170,7 @@ class QuotaWarningEmailTest {
         when(valueOps.get(anyString())).thenReturn("799");
         when(valueOps.increment(anyString())).thenReturn(800L);
         when(valueOps.setIfAbsent(
-            argThat(k -> k.contains("warn:80")), eq("1"), any(Duration.class)))
+            argThat(k -> k != null && k.contains("warn:80")), eq("1"), any(Duration.class)))
             .thenReturn(Boolean.TRUE);
 
         // Empty result from DB
