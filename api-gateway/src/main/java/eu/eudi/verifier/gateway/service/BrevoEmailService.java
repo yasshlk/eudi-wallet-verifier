@@ -11,6 +11,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 /**
  * Brevo (formerly Sendinblue) Transactional Email service.
@@ -54,6 +55,55 @@ public class BrevoEmailService {
         String htmlContent = buildWelcomeHtml(companyName, rawApiKey);
 
         sendEmail(toEmail, companyName, subject, htmlContent);
+    }
+
+    /**
+     * Sends a quota-80% warning to a tenant (fired once per month via Redis dedup).
+     */
+    @Async("stripeTaskExecutor")
+    public void sendQuotaWarning80Email(
+            String email, String planName, long usedVerifications, long totalQuota) {
+        if (apiKey == null || apiKey.isBlank()) {
+            log.warn("Brevo API key not configured — skipping quota-80% warning email");
+            return;
+        }
+        String subject = "Warning: 80% of your monthly verification quota used";
+        String htmlContent = buildQuotaWarning80Html(planName, usedVerifications, totalQuota);
+        sendEmail(email, planName, subject, htmlContent);
+    }
+
+    /**
+     * Sends a quota-100% (exhausted) warning to a tenant (fired once per month via Redis dedup).
+     */
+    @Async("stripeTaskExecutor")
+    public void sendQuotaWarning100Email(
+            String email, String planName, long usedVerifications, long totalQuota) {
+        if (apiKey == null || apiKey.isBlank()) {
+            log.warn("Brevo API key not configured — skipping quota-100% warning email");
+            return;
+        }
+        String subject = "Action required: monthly verification quota exhausted";
+        String htmlContent = buildQuotaWarning100Html(planName, totalQuota);
+        sendEmail(email, planName, subject, htmlContent);
+    }
+
+    /**
+     * Sends a trust-anchor revocation alert to a tenant.
+     *
+     * <p>Fired when newly revoked ETSI trust services are detected in the EU LOTL.
+     * Credentials issued by the listed services are being rejected from this point.
+     *
+     * <p>No-op when {@code brevo.api-key} is blank (dev mode).
+     */
+    @Async("stripeTaskExecutor")
+    public void sendTrustAnchorRevokedEmail(String email, List<String> revokedServiceIds) {
+        if (apiKey == null || apiKey.isBlank()) {
+            log.warn("Brevo API key not configured — skipping trust-anchor revocation alert");
+            return;
+        }
+        String subject = "Security alert: EU trust anchor revoked";
+        String htmlContent = buildTrustAnchorRevokedHtml(revokedServiceIds);
+        sendEmail(email, email, subject, htmlContent);
     }
 
     /**
@@ -160,6 +210,64 @@ public class BrevoEmailService {
             </p>
             </body></html>
             """.formatted(safeCompany, safePlan);
+    }
+
+    private String buildQuotaWarning80Html(String planName, long used, long total) {
+        String safePlan = htmlEscape(planName);
+        int percent = (int) Math.round((double) used / total * 100);
+        return """
+            <html><body>
+            <h1>Quota warning: %d%% used</h1>
+            <p>You've used <strong>%d</strong> of <strong>%d</strong> verifications this month
+               (%d%%). Upgrade your plan to avoid service interruption.</p>
+            <p><a href="https://app.eudi-verifier.eu/billing">Upgrade your %s plan</a></p>
+            <hr/>
+            <p style="font-size:12px;color:#666;">
+              EUDI Verifier SaaS &mdash; eIDAS 2.0 credential verification
+            </p>
+            </body></html>
+            """.formatted(percent, used, total, percent, safePlan);
+    }
+
+    private String buildQuotaWarning100Html(String planName, long total) {
+        String safePlan = htmlEscape(planName);
+        return """
+            <html><body>
+            <h1>Verification quota exhausted</h1>
+            <p>You've reached your monthly verification quota
+               (<strong>%d verifications</strong>). New verification requests are being
+               rejected. Upgrade now to restore service.</p>
+            <p><a href="https://app.eudi-verifier.eu/billing">Upgrade your %s plan</a></p>
+            <hr/>
+            <p style="font-size:12px;color:#666;">
+              EUDI Verifier SaaS &mdash; eIDAS 2.0 credential verification
+            </p>
+            </body></html>
+            """.formatted(total, safePlan);
+    }
+
+    private String buildTrustAnchorRevokedHtml(List<String> revokedServiceIds) {
+        StringBuilder listItems = new StringBuilder();
+        for (String id : revokedServiceIds) {
+            listItems.append("<li>").append(htmlEscape(id)).append("</li>\n");
+        }
+        return """
+            <html><body>
+            <h1>EU Trust Anchor Revocation Alert</h1>
+            <p>A trust anchor in the EU Trust Service Status List (LOTL) was revoked.
+               Credentials from these services are now being rejected:</p>
+            <ul>
+            %s</ul>
+            <p>Please review any credentials issued by the affected services and notify
+               your end users if necessary.</p>
+            <p><a href="https://docs.eudi-verifier.eu/trust-anchor-revocation">
+               Learn more about trust anchor revocations</a></p>
+            <hr/>
+            <p style="font-size:12px;color:#666;">
+              EUDI Verifier SaaS &mdash; eIDAS 2.0 credential verification
+            </p>
+            </body></html>
+            """.formatted(listItems);
     }
 
     /** Minimal JSON string escaping for dynamic values. */

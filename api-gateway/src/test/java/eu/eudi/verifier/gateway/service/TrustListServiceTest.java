@@ -1,5 +1,6 @@
 package eu.eudi.verifier.gateway.service;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.eudi.verifier.core.cache.CaffeineTrustedIssuerRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -9,6 +10,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.xml.parsers.DocumentBuilder;
@@ -39,11 +43,27 @@ class TrustListServiceTest {
     @Mock
     private CaffeineTrustedIssuerRegistry registry;
 
+    @Mock
+    private MetricsService metricsService;
+
+    @Mock
+    private StringRedisTemplate redis;
+
+    @Mock
+    private ValueOperations<String, String> valueOps;
+
+    @Mock
+    private ApplicationEventPublisher eventPublisher;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+
     private TrustListService service;
 
     @BeforeEach
     void setUp() {
-        service = new TrustListService(jdbc, registry, new MetricsService(new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
+        org.mockito.Mockito.lenient().when(redis.opsForValue()).thenReturn(valueOps);
+        service = new TrustListService(
+            jdbc, registry, metricsService, redis, eventPublisher, objectMapper);
     }
 
     // -----------------------------------------------------------------------
@@ -235,8 +255,14 @@ class TrustListServiceTest {
     private static final class BadUrlTrustListService extends TrustListService {
 
         BadUrlTrustListService(JdbcTemplate jdbc, CaffeineTrustedIssuerRegistry registry) {
-            super(jdbc, registry, new eu.eudi.verifier.gateway.service.MetricsService(
-                new io.micrometer.core.instrument.simple.SimpleMeterRegistry()));
+            super(jdbc, registry,
+                new eu.eudi.verifier.gateway.service.MetricsService(
+                    new io.micrometer.core.instrument.simple.SimpleMeterRegistry()),
+                org.mockito.Mockito.mock(
+                    org.springframework.data.redis.core.StringRedisTemplate.class),
+                org.mockito.Mockito.mock(
+                    org.springframework.context.ApplicationEventPublisher.class),
+                new com.fasterxml.jackson.databind.ObjectMapper());
         }
 
         @Override
