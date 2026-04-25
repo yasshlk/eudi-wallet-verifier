@@ -23,6 +23,11 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
 
   # ── Redis 7 ────────────────────────────────────────────────────────────────
   redis:
@@ -39,6 +44,11 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
 
   # ── API Gateway (Spring Boot) ──────────────────────────────────────────────
   api-gateway:
@@ -74,6 +84,11 @@ services:
       timeout: 5s
       retries: 8
       start_period: 45s
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
 
   # ── Dashboard (React → nginx) ──────────────────────────────────────────────
   dashboard:
@@ -87,6 +102,11 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
 
   # ── Nginx (TLS termination + reverse proxy) ────────────────────────────────
   nginx:
@@ -109,6 +129,11 @@ services:
         condition: service_healthy
     environment:
       - DOMAIN=${DOMAIN}
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
 
   # ── Prometheus ────────────────────────────────────────────────────────────
   prometheus:
@@ -116,6 +141,7 @@ services:
     container_name: eudi-prometheus
     restart: unless-stopped
     volumes:
+      - ../monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ../monitoring/prometheus-rules.yaml:/etc/prometheus/rules.yaml:ro
       - prometheus_data:/prometheus
     command:
@@ -123,6 +149,11 @@ services:
       - '--storage.tsdb.retention.time=30d'
     networks:
       - internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
 
   # ── Grafana ────────────────────────────────────────────────────────────────
   grafana:
@@ -138,6 +169,27 @@ services:
       - ../monitoring/grafana-dashboard.json:/var/lib/grafana/dashboards/eudi.json:ro
     networks:
       - internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
+
+  # ── Alertmanager ──────────────────────────────────────────────────────────
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: eudi-alertmanager
+    restart: unless-stopped
+    volumes:
+      - ../monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    networks:
+      - internal
+    logging:
+      driver: json-file
+      options:
+        max-size: "100m"
+        max-file: "5"
 
 networks:
   internal:
@@ -148,4 +200,5 @@ volumes:
   redis_data:
   prometheus_data:
   grafana_data:
+  alertmanager_data:
   certbot_www:

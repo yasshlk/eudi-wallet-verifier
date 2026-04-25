@@ -1,89 +1,47 @@
 global:
   resolve_timeout: 5m
-  smtp_smarthost: 'smtp.example.com:587'
-  smtp_from: 'alerts@eudi-verifier.example.com'
 
 # ── Routing tree ────────────────────────────────────────────────────────────
 route:
-  receiver: 'slack-warning'
-  group_by: ['alertname', 'tenant_id']
+  group_by: ['alertname', 'severity']
   group_wait: 30s
   group_interval: 5m
   repeat_interval: 4h
-
+  receiver: 'email-default'
   routes:
-    # Critical alerts → PagerDuty 24/7
-    - match:
-        severity: critical
-      receiver: 'pagerduty-critical'
-      group_wait: 10s
-      group_interval: 2m
+    # Critical alerts — shorter repeat interval (1h)
+    - matchers:
+        - severity = critical
+      receiver: 'email-critical'
       repeat_interval: 1h
-      continue: false
-
-    # Warning alerts → Slack #ops-alerts
-    - match:
-        severity: warning
-      receiver: 'slack-warning'
-      group_wait: 30s
-      group_interval: 5m
-      repeat_interval: 4h
-      continue: false
-
-    # Info/capacity alerts → Slack #ops-info (low noise)
-    - match:
-        severity: info
-      receiver: 'slack-info'
-      group_wait: 1m
-      group_interval: 10m
-      repeat_interval: 24h
 
 # ── Inhibition rules ────────────────────────────────────────────────────────
 inhibit_rules:
   # Suppress warning if critical is already firing for the same alert
-  - source_match:
-      severity: 'critical'
-    target_match:
-      severity: 'warning'
+  - source_matchers:
+      - severity = critical
+    target_matchers:
+      - severity = warning
     equal: ['alertname']
 
 # ── Receivers ───────────────────────────────────────────────────────────────
 receivers:
-  - name: 'pagerduty-critical'
-    pagerduty_configs:
-      - routing_key: 'PLACEHOLDER_PAGERDUTY_ROUTING_KEY'
-        description: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
-        details:
-          firing: '{{ .Alerts.Firing | len }}'
-          resolved: '{{ .Alerts.Resolved | len }}'
-          instance: '{{ range .Alerts }}{{ .Labels.instance }}{{ end }}'
-          tenant_id: '{{ range .Alerts }}{{ .Labels.tenant_id }}{{ end }}'
-
-  - name: 'slack-warning'
-    slack_configs:
-      - api_url: 'https://hooks.slack.com/services/PLACEHOLDER/PLACEHOLDER/PLACEHOLDER'
-        channel: '#ops-alerts'
+  - name: 'email-default'
+    email_configs:
+      - to: '${ALERT_EMAIL_TO}'
+        from: 'alerts@${DOMAIN}'
+        smarthost: 'smtp-relay.brevo.com:587'
+        auth_username: '${BREVO_SMTP_USER}'
+        auth_password: '${BREVO_SMTP_PASSWORD}'
         send_resolved: true
-        title: '{{ if eq .Status "firing" }}🔥 {{ else }}✅ {{ end }}{{ .GroupLabels.alertname }}'
-        text: |
-          {{ range .Alerts }}
-          *Summary:* {{ .Annotations.summary }}
-          *Description:* {{ .Annotations.description }}
-          *Severity:* {{ .Labels.severity }}
-          {{ if .Labels.tenant_id }}*Tenant:* {{ .Labels.tenant_id }}{{ end }}
-          {{ end }}
-        footer: 'EUDI Verifier Monitoring'
 
-  - name: 'slack-info'
-    slack_configs:
-      - api_url: 'https://hooks.slack.com/services/PLACEHOLDER/PLACEHOLDER/PLACEHOLDER'
-        channel: '#ops-info'
+  - name: 'email-critical'
+    email_configs:
+      - to: '${ALERT_EMAIL_TO}'
+        from: 'alerts@${DOMAIN}'
+        smarthost: 'smtp-relay.brevo.com:587'
+        auth_username: '${BREVO_SMTP_USER}'
+        auth_password: '${BREVO_SMTP_PASSWORD}'
         send_resolved: true
-        title: 'ℹ️ {{ .GroupLabels.alertname }}'
-        text: |
-          {{ range .Alerts }}
-          *Summary:* {{ .Annotations.summary }}
-          {{ end }}
-
-templates:
-  - '/etc/alertmanager/templates/*.tmpl'
+        headers:
+          Subject: '[CRITICAL] EUDI Verifier — {{ .CommonAnnotations.summary }}'

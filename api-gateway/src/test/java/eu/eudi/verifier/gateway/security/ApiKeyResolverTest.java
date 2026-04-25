@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class ApiKeyResolverTest {
 
-    private final ApiKeyResolver resolver = new ApiKeyResolver();
+    private final ApiKeyResolver resolver = new ApiKeyResolver(null);
 
     @Test
     void sha256HashIsConsistent() {
@@ -37,9 +37,11 @@ class ApiKeyResolverTest {
     }
 
     @Test
-    void resolveReturnsContextForValidKey() {
-        var ctx = resolver.resolve("sk_test_anykey");
-        assertTrue(ctx.isPresent());
-        assertNotNull(ctx.get().tenantId());
+    void resolveReturnsEmptyForNonExistentKey() {
+        // resolve() with a null jdbc returns empty for any non-blank key
+        // (DB lookup returns empty rows — simulated via null jdbc → tested in integration layer)
+        // Pure unit test: only blank/null inputs are testable without a real DB
+        assertTrue(resolver.resolve("").isEmpty());
+        assertTrue(resolver.resolve("   ").isEmpty());
     }
 }

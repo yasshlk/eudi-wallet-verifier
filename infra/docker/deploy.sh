@@ -13,6 +13,13 @@ EMAIL="${EMAIL:?Set EMAIL env var for Let's Encrypt}"
 REPO="${REPO:-https://github.com/your-org/eudi-wallet.git}"
 APP_DIR="/opt/eudi-wallet"
 
+REGISTRY="${REGISTRY:-}"
+if [ -z "$REGISTRY" ]; then
+  echo "ERROR: REGISTRY must be set (e.g. ghcr.io/your-org). Images must be pushed by CI before running this script."
+  echo "See .github/workflows/release.yml for the CI workflow that builds and pushes images on tag push."
+  exit 1
+fi
+
 echo "========================================"
 echo " EUDI Wallet Verifier — VPS Deployment"
 echo " Domain : $DOMAIN"
@@ -79,13 +86,13 @@ cp "$APP_DIR/infra/nginx/nginx.conf" /etc/nginx/conf.d/eudi.conf
 sed -i "s|\${DOMAIN}|$DOMAIN|g" /etc/nginx/conf.d/eudi.conf
 nginx -t && systemctl reload nginx
 
-# ── 6. Build and start containers ─────────────────────────────────────────────
-echo "[6] Building Docker images..."
+# ── 6. Pull prebuilt images and start containers ──────────────────────────────
+echo "[6] Pulling Docker images from registry ($REGISTRY)..."
 cd "$APP_DIR"
-docker compose -f infra/docker/docker-compose.prod.yml build --no-cache
+REGISTRY="$REGISTRY" docker compose -f infra/docker/docker-compose.prod.yml pull api-gateway dashboard
 
 echo "[6] Starting services..."
-docker compose -f infra/docker/docker-compose.prod.yml up -d
+REGISTRY="$REGISTRY" docker compose -f infra/docker/docker-compose.prod.yml up -d
 
 # ── 7. Wait for health ────────────────────────────────────────────────────────
 echo "[7] Waiting for API health check..."
@@ -120,6 +127,10 @@ fi
 # ── 9. Auto-renew cron ────────────────────────────────────────────────────────
 echo "[9] Setting up Let's Encrypt auto-renewal..."
 (crontab -l 2>/dev/null; echo "0 3 * * * certbot renew --quiet --post-hook 'docker exec eudi-nginx nginx -s reload'") | sort -u | crontab -
+
+# ── 10. Nightly database backup cron ──────────────────────────────────────────
+echo "[10] Setting up nightly Postgres backup (03:00 UTC)..."
+(crontab -l 2>/dev/null; echo "0 3 * * * /opt/eudi-wallet/infra/scripts/backup-pg.sh >> /var/log/eudi-backup.log 2>&1") | sort -u | crontab -
 
 echo ""
 echo "========================================"
