@@ -90,7 +90,7 @@ function SimulateDropdown({ session, onSimulate, isPending }: SimulateDropdownPr
       <span
         className={`inline-flex items-center gap-1.5 text-xs font-medium px-2 py-1 rounded ${
           ok
-            ? 'text-emerald-400 bg-emerald-900/30'
+            ? 'text-violet-400 bg-violet-950/30'
             : 'text-red-400 bg-red-900/30'
         }`}
       >
@@ -228,8 +228,8 @@ function ResultDetail({ result }: ResultDetailProps) {
   if (!claims) return null
 
   return (
-    <div className="mt-4 p-4 rounded-lg bg-emerald-900/10 border border-emerald-800/30">
-      <p className="text-xs font-semibold text-emerald-400 uppercase tracking-widest mb-3">
+    <div className="mt-4 p-4 rounded-lg bg-violet-950/10 border border-violet-800/30">
+      <p className="text-xs font-semibold text-violet-400 uppercase tracking-widest mb-3">
         Disclosed Claims
       </p>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-2">

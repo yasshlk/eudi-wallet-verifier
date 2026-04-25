@@ -37,7 +37,7 @@ function CustomTooltip({ active, payload }: TooltipEntry) {
   return (
     <div className="bg-[#0d1424] border border-white/10 rounded-lg px-3.5 py-2.5 shadow-xl">
       <p className="text-xs text-text-muted mb-1">{formatted}</p>
-      <p className="text-sm font-semibold text-emerald-400 tabular-nums">
+      <p className="text-sm font-semibold text-violet-400 tabular-nums">
         {entry.count.toLocaleString()} verifications
       </p>
     </div>
@@ -56,8 +56,8 @@ export default function DailyUsageChart({ data }: DailyUsageChartProps) {
         <AreaChart data={data} margin={{ top: 6, right: 4, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10b981" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+              <stop offset="0%" stopColor="#9333ea" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="#9333ea" stopOpacity={0} />
             </linearGradient>
           </defs>
 
@@ -91,11 +91,11 @@ export default function DailyUsageChart({ data }: DailyUsageChartProps) {
           <Area
             type="monotone"
             dataKey="count"
-            stroke="#10b981"
+            stroke="#9333ea"
             strokeWidth={2}
             fill={`url(#${gradientId})`}
             dot={false}
-            activeDot={{ r: 4, fill: '#10b981', stroke: '#0d1424', strokeWidth: 2 }}
+            activeDot={{ r: 4, fill: '#9333ea', stroke: '#0d1424', strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>

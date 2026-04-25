@@ -33,7 +33,7 @@ const PLAN_LABELS: Record<Plan, string> = { starter: 'Starter', growth: 'Growth'
 const PLAN_BADGE: Record<Plan, string> = {
   starter: 'bg-white/[0.07] text-text-muted border border-white/[0.1]',
   growth: 'bg-blue-900/40 text-blue-400 border border-blue-800/50',
-  scale: 'bg-emerald-900/40 text-emerald-400 border border-emerald-800/50',
+  scale: 'bg-violet-950/40 text-violet-400 border border-violet-800/50',
 }
 
 function PlanBadge({ plan }: { plan: Plan }) {
@@ -51,8 +51,8 @@ function StatusBadge({ suspended }: { suspended: boolean }) {
       Suspended
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-900/30 text-emerald-400 border border-emerald-800/40">
-      <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0" />
+    <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-violet-950/30 text-violet-400 border border-violet-800/40">
+      <span className="w-1.5 h-1.5 rounded-full bg-violet-500 flex-shrink-0" />
       Active
     </span>
   )
@@ -94,7 +94,7 @@ function ConfirmDialog({ tenant, action, onConfirm, onCancel, loading }: Confirm
             className={`h-8 px-3 text-xs rounded font-medium transition-colors disabled:opacity-50 ${
               action === 'suspend'
                 ? 'bg-red-600/80 hover:bg-red-600 text-white border border-red-700/50'
-                : 'bg-emerald-600/80 hover:bg-emerald-600 text-white border border-emerald-700/50'
+                : 'bg-violet-700/80 hover:bg-violet-700 text-white border border-violet-700/50'
             }`}
           >
             {loading ? 'Working…' : action === 'suspend' ? 'Suspend' : 'Unsuspend'}
@@ -146,7 +146,7 @@ function TenantRow({ tenant, onAction }: TenantRowProps) {
             onClick={() => onAction(tenant, tenant.suspended ? 'unsuspend' : 'suspend')}
             className={`text-xs transition-colors py-1 ${
               tenant.suspended
-                ? 'text-emerald-500 hover:text-emerald-400'
+                ? 'text-violet-500 hover:text-violet-400'
                 : 'text-red-500 hover:text-red-400'
             }`}
           >

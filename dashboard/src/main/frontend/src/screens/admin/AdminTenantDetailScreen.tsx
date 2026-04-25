@@ -13,7 +13,7 @@ const PLAN_LABELS: Record<Plan, string> = { starter: 'Starter', growth: 'Growth'
 const PLAN_BADGE: Record<Plan, string> = {
   starter: 'bg-white/[0.07] text-text-muted border border-white/[0.1]',
   growth: 'bg-blue-900/40 text-blue-400 border border-blue-800/50',
-  scale: 'bg-emerald-900/40 text-emerald-400 border border-emerald-800/50',
+  scale: 'bg-violet-950/40 text-violet-400 border border-violet-800/50',
 }
 
 function formatDate(iso: string): string {
@@ -84,7 +84,7 @@ function OverviewTab({ detail, suspendMutation, unsuspendMutation }: {
           { label: 'Tenant ID', value: <span className="font-mono text-xs">{detail.id}</span> },
           { label: 'Plan', value: <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${PLAN_BADGE[detail.plan]}`}>{PLAN_LABELS[detail.plan]}</span> },
           { label: 'Created', value: formatDate(detail.createdAt) },
-          { label: 'Status', value: detail.suspended ? <span className="text-red-400 text-sm">Suspended</span> : <span className="text-emerald-400 text-sm">Active</span> },
+          { label: 'Status', value: detail.suspended ? <span className="text-red-400 text-sm">Suspended</span> : <span className="text-violet-400 text-sm">Active</span> },
         ].map(({ label, value }) => (
           <div key={label} className="bg-[#0d1424] border border-white/[0.07] rounded-xl p-4">
             <p className="text-xs text-text-muted uppercase tracking-widest mb-1.5">{label}</p>
@@ -114,7 +114,7 @@ function OverviewTab({ detail, suspendMutation, unsuspendMutation }: {
           <button
             onClick={() => unsuspendMutation.mutate({ id: detail.id })}
             disabled={unsuspendMutation.isPending}
-            className="h-8 px-4 text-xs rounded font-medium bg-emerald-600/20 text-emerald-400 border border-emerald-700/40 hover:bg-emerald-600/30 transition-colors disabled:opacity-50"
+            className="h-8 px-4 text-xs rounded font-medium bg-violet-700/20 text-violet-400 border border-violet-700/40 hover:bg-violet-700/30 transition-colors disabled:opacity-50"
           >
             {unsuspendMutation.isPending ? 'Working…' : 'Unsuspend Tenant'}
           </button>
@@ -158,7 +158,7 @@ function UsageTab({ detail }: { detail: ReturnType<typeof useAdminTenantDetail>[
             className="h-full rounded-full transition-all duration-500"
             style={{
               width: `${usagePercent}%`,
-              background: isNearLimit ? 'linear-gradient(90deg,#10b981,#f59e0b)' : '#10b981',
+              background: isNearLimit ? 'linear-gradient(90deg,#9333ea,#f59e0b)' : '#9333ea',
               boxShadow: `0 0 8px rgba(${isNearLimit ? '245,158,11' : '16,185,129'},0.4)`,
             }}
           />
@@ -175,7 +175,7 @@ function UsageTab({ detail }: { detail: ReturnType<typeof useAdminTenantDetail>[
               <div
                 key={d.date}
                 title={`${d.date}: ${d.count.toLocaleString()} verifications`}
-                className="flex-1 rounded-sm bg-emerald-500/30 hover:bg-emerald-500/50 transition-colors"
+                className="flex-1 rounded-sm bg-violet-600/30 hover:bg-violet-600/50 transition-colors"
                 style={{
                   height: `${Math.max(4, heightPct)}%`,
                   minWidth: 4,
@@ -213,7 +213,7 @@ function InvoicesTab({ detail }: { detail: ReturnType<typeof useAdminTenantDetai
               <td className="px-5 py-3.5 text-sm tabular-nums font-medium text-text-primary">{formatCurrency(inv.amount)}</td>
               <td className="px-5 py-3.5">
                 {inv.status === 'paid' ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-emerald-900/30 text-emerald-400 border border-emerald-800/40">Paid</span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-violet-950/30 text-violet-400 border border-violet-800/40">Paid</span>
                 ) : inv.status === 'overdue' ? (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-red-900/30 text-red-400 border border-red-800/40">Overdue</span>
                 ) : (
@@ -222,7 +222,7 @@ function InvoicesTab({ detail }: { detail: ReturnType<typeof useAdminTenantDetai
               </td>
               <td className="px-5 py-3.5">
                 {inv.pdfUrl ? (
-                  <a href={inv.pdfUrl} className="text-xs text-accent hover:text-emerald-300 transition-colors">PDF</a>
+                  <a href={inv.pdfUrl} className="text-xs text-accent hover:text-violet-300 transition-colors">PDF</a>
                 ) : (
                   <span className="text-text-muted/40 text-xs">—</span>
                 )}

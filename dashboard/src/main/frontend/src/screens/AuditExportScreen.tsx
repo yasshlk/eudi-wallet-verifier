@@ -69,8 +69,8 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
       </td>
       <td className="px-5 py-3">
         {entry.verified ? (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-900/40 text-emerald-400 border border-emerald-800/50">
-            <span className="w-1 h-1 rounded-full bg-emerald-400 flex-shrink-0" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-violet-950/40 text-violet-400 border border-violet-800/50">
+            <span className="w-1 h-1 rounded-full bg-violet-500 flex-shrink-0" />
             verified
           </span>
         ) : (
@@ -251,7 +251,7 @@ export default function AuditExportScreen() {
                   onClick={() => { setFormat(f); setExportResult(null) }}
                   className={`px-4 py-2 text-xs font-semibold uppercase transition-colors ${
                     format === f
-                      ? 'bg-emerald-500 text-white'
+                      ? 'bg-violet-600 text-white'
                       : 'bg-bg-primary text-text-muted hover:text-text-primary hover:bg-bg-hover'
                   }`}
                 >
@@ -266,7 +266,7 @@ export default function AuditExportScreen() {
             <button
               onClick={handleGenerate}
               disabled={generateMutation.isPending}
-              className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2 rounded-md bg-emerald-500 hover:bg-emerald-400 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2 rounded-md bg-violet-600 hover:bg-violet-500 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {generateMutation.isPending ? (
                 <>
@@ -363,7 +363,7 @@ export default function AuditExportScreen() {
           onClick={(e) => { if (!exportResult) e.preventDefault() }}
           className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-md text-sm font-semibold transition-colors ${
             exportResult
-              ? 'bg-emerald-500 hover:bg-emerald-400 text-white cursor-pointer'
+              ? 'bg-violet-600 hover:bg-violet-500 text-white cursor-pointer'
               : 'bg-white/[0.04] text-text-muted cursor-not-allowed opacity-40'
           }`}
         >

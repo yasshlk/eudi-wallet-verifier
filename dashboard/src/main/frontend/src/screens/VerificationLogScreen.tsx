@@ -134,7 +134,7 @@ function DetailPanel({ record, onClose, onViewAuditLog }: DetailPanelProps) {
             </p>
             <a
               href="/audit-export"
-              className="inline-flex items-center gap-1.5 text-xs text-accent hover:text-emerald-300 transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-accent hover:text-violet-300 transition-colors"
               onClick={(e) => { e.preventDefault(); onViewAuditLog() }}
             >
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -258,7 +258,7 @@ export default function VerificationLogScreen() {
       header: 'Verified',
       render: (row: VerificationRecord) =>
         row.verified ? (
-          <span className="flex items-center gap-1.5 text-emerald-400 text-sm" aria-label="Verified">
+          <span className="flex items-center gap-1.5 text-violet-400 text-sm" aria-label="Verified">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="20 6 9 17 4 12" />
             </svg>
