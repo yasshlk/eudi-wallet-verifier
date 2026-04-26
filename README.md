@@ -51,12 +51,18 @@ Raw VP tokens are **never persisted** (RGPD Art. 25). Only the disclosed claim v
 | Java | 21 LTS | Sealed interfaces, records, pattern matching |
 | Spring Boot | 3.4.1 | REST API, security, actuator |
 | PostgreSQL | 16 | Sessions, results, audit log (RLS) |
-| Redis | 7 | Quota counters (INCR), rate limit state |
+| Redis | 7 | Quota counters (INCR), rate limit state, dedup keys |
 | Nimbus JOSE+JWT | 9.40 | SD-JWT VC parsing, JWS verification |
 | CBOR (upokecenter) | 4.5.6 | mDoc / ISO 18013-5 decoding |
-| Bucket4j | 0.12.10 | Per-tenant rate limiting |
+| Bucket4j | 0.12.10 | Per-tenant + per-IP rate limiting |
 | Flyway | (Boot managed) | Schema migrations V001-V008 |
 | JaCoCo | 0.8.12 | 80% coverage gate |
+| Sentry | 7.18 | Exception monitoring (RGPD-safe, no PII) |
+| Stripe | (Java SDK) | Subscription billing, metered usage, webhooks |
+| Brevo | (REST v3) | Transactional email (quota alerts, welcome, trust alerts) |
+| React + Vite | 5 / 5 | Dashboard SPA — TypeScript, violet design system |
+| Prometheus + Grafana | latest | Metrics, alerting, dashboards |
+| Alertmanager | latest | Alert routing → Brevo SMTP |
 
 ---
 
@@ -83,12 +89,22 @@ eudi-wallet/
 ├── api-gateway/                     Spring Boot REST API
 │   ├── controller/
 │   │   ├── PresentationController   /ui/presentations (v1 + v2), wallet response, events
+│   │   ├── VerificationController   /v1/verifications — SaaS API (X-API-Key auth)
+│   │   ├── conformance/
+│   │   │   └── ConformanceController POST /public/conformance/check — ARF 1.4 checks, no auth
 │   │   └── UtilityController        /utilities/validations/*, /utilities/process/*
 │   ├── model/                       20 DTOs + 8 enums (matches EU Commission OpenAPI spec)
 │   ├── service/
 │   │   ├── PresentationService      Transaction lifecycle, tenant auth, quota
-│   │   ├── UtilityService           Standalone validation/processing (no auth)
-│   │   └── QuotaService             Redis INCR monthly counters per tenant
+│   │   ├── QuotaService             Redis INCR counters, 80%/100% threshold alerts
+│   │   ├── TrustListService         EU LOTL polling, snapshot diff, revocation events
+│   │   ├── TrustAlertNotificationService  @EventListener — fan-out revocation emails (Growth+)
+│   │   ├── BrevoEmailService        Welcome, quota warn (80%/100%), trust revoked, payment failed
+│   │   └── StripeService            Subscription create/cancel, usage records, webhook handling
+│   ├── config/
+│   │   ├── RequiredEnvValidator     EnvironmentPostProcessor — fails fast on missing prod vars
+│   │   ├── SentryConfig             RGPD-safe BeforeSendCallback — scrubs auth headers + PII
+│   │   └── PublicEndpointSecurityConfig  Spring Security @Order(1) — /public/** no auth
 │   ├── security/
 │   │   ├── ApiKeyResolver           SHA-256 hash lookup, constant-time compare
 │   │   └── TenantContext            Record: tenantId, slug, plan, monthlyQuota
@@ -96,17 +112,41 @@ eudi-wallet/
 │   │   ├── WebhookDeliveryService   5-retry exponential backoff, HMAC-SHA256 signing
 │   │   └── WebhookUrlValidator      SSRF blocklist (RFC1918, loopback, link-local, metadata)
 │   └── resources/
-│       ├── application.yml
+│       ├── application.yml          Sentry, rate limits, trust list refresh interval
 │       ├── application-swagger.yml  Boots without DB/Redis for API doc browsing
 │       └── db/migration/            V001-V008 Flyway migrations
 │
-├── dashboard/                       React SPA (Phase 2)
+├── dashboard/                       React + Vite SPA — violet design system (#9333ea)
+│   ├── Dockerfile                   Multi-stage Node 20 build → nginx:alpine
+│   ├── nginx-spa.conf               SPA fallback, /assets/ immutable cache, security headers
+│   └── src/main/frontend/
+│       └── src/screens/
+│           ├── LandingScreen        Public landing page with pricing + ARF Checker nav link
+│           ├── OverviewScreen       Dashboard home — FirstVerificationCard when quota=0
+│           └── ConformanceCheckerScreen  /tools/conformance — public, no auth
+│
+├── docs/
+│   ├── runbook.md                   Service map, triage commands, rollback, SLO table
+│   ├── runbook-incidents.md         7 incident playbooks (API down, billing dispute, LOTL stale…)
+│   ├── runbook-rotation.md          9 secret rotation procedures
+│   ├── runbook-backups.md           RPO/RTO, backup/restore commands, lifecycle policy
+│   └── plans/                       Agent automation plans, supervisor logs
 │
 └── infra/
     ├── docker/
-    │   ├── docker-compose.yml       Postgres 16 + Redis 7 + API Gateway
-    │   └── Dockerfile               Multi-stage build, ZGC, non-root user
-    └── supervisor-v1.sh             Phase gate enforcer (6 checks)
+    │   ├── docker-compose.dev.yml   Dev stack: Postgres 16 + Redis 7 + API Gateway
+    │   ├── docker-compose.prod.yml  Full prod stack (8 services, log rotation, healthchecks)
+    │   ├── Dockerfile               Multi-stage JVM build, ZGC, non-root user
+    │   └── deploy.sh                9-step VPS bootstrap (apt → clone → env → TLS → compose)
+    ├── monitoring/
+    │   ├── prometheus.yml           Scrape config for api-gateway + self
+    │   ├── prometheus-rules.yaml    9 alert rules (ApiGatewayDown, HighErrorRate, P95Latency…)
+    │   └── alertmanager.yml         Brevo SMTP routing — critical 1h / default 4h repeat
+    ├── nginx/
+    │   └── nginx.conf               TLS termination, reverse proxy for API + dashboard
+    └── scripts/
+        ├── backup-pg.sh             Nightly pg_dump → S3-compatible, exit 1 on failure
+        └── restore-pg.sh            Restore with explicit DB name confirmation
 ```
 
 ---
@@ -211,6 +251,67 @@ No authentication required.
 | `POST` | `/utilities/validations/sdJwtVc` | `sd_jwt_vc` + `nonce` (form) + optional `issuer_chain` | Disclosed claims map or `SdJwtVcValidationError[]` |
 | `POST` | `/utilities/process/sdJwtVc` | `sd_jwt_vc` (form) | Disclosed claims map (no validation, disclosures only) |
 | `GET` | `/utilities/attestationClassifications` | — | Configured attestation classifications |
+
+### SaaS Verification API — `/v1/verifications`
+
+Requires `X-API-Key` header (tenant API key).
+
+#### `POST /v1/verifications` — Create Verification Session
+
+```bash
+curl -X POST https://api.example.com/v1/verifications \
+  -H "X-API-Key: sk_live_your_key" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "dcql_query": {
+      "credentials": [{ "id": "pid", "format": "vc+sd-jwt",
+        "claims": [{"path":["given_name"]},{"path":["family_name"]}] }]
+    },
+    "nonce": "a1b2c3d4-unique-nonce"
+  }'
+```
+
+**Response:**
+```json
+{
+  "session_id": "xK9mQ2...",
+  "qr_url": "https://api.example.com/openid4vp/xK9mQ2.../request",
+  "deeplink": "openid4vp://..."
+}
+```
+
+Returns `402 TENANT_QUOTA_EXCEEDED` when monthly quota is exhausted.
+
+### Public Tools — `/public`
+
+No authentication required.
+
+#### `POST /public/conformance/check` — ARF 1.4 Conformance Check
+
+Rate-limited: 10 requests/minute per IP.
+
+```bash
+curl -X POST https://api.example.com/public/conformance/check \
+  -H "Content-Type: application/json" \
+  -d '{"token": "<sd-jwt-vc-or-vp-token>", "format": "sd_jwt_vc"}'
+```
+
+**Response:**
+```json
+{
+  "passed": true,
+  "checks": [
+    {"id": "VC-01", "name": "Algorithm allowlist", "passed": true},
+    {"id": "VC-02", "name": "Nonce present",       "passed": true},
+    {"id": "VC-03", "name": "Issuer present",       "passed": true},
+    {"id": "VC-04", "name": "Not expired",          "passed": true},
+    {"id": "VC-05", "name": "_sd_alg = sha-256",    "passed": true}
+  ],
+  "duration_ms": 3
+}
+```
+
+Also available as a browser tool at `https://your-domain/tools/conformance`.
 
 ### Swagger UI
 
@@ -409,49 +510,78 @@ Signature: `HMAC-SHA256(secret, timestamp + "." + body)` — reject if `|now - t
 
 ### Prerequisites
 
-- Java 21+
-- Maven 3.9+
-- Docker
+- Java 21+, Maven 3.9+, Docker
+- (Production) VPS with Ubuntu 22.04+, domain with DNS A record, Stripe + Brevo accounts
 
-### Start Infrastructure
-
-```bash
-docker compose -f infra/docker/docker-compose.yml up postgres redis -d
-```
-
-| Service | Port | Credentials |
-|---------|------|-------------|
-| PostgreSQL | 5432 | `eudi` / `eudi` / `eudi_verifier` |
-| Redis | 6379 | No auth, 256MB allkeys-lru |
-
-### Build & Run
+### Local Development
 
 ```bash
-mvn install -N -q                                    # install parent pom
-mvn install -pl verifier-core -q                     # install core to local .m2
-mvn spring-boot:run -pl api-gateway                  # start on :8080
+# 1. Start infrastructure
+docker compose -f infra/docker/docker-compose.dev.yml up postgres redis -d
+
+# 2. Build
+mvn install -N -q
+mvn install -pl verifier-core -q
+mvn spring-boot:run -pl api-gateway          # API on :8080
+
+# 3. Frontend
+cd dashboard/src/main/frontend
+npm install && npm run dev                   # Dashboard on :5173
 ```
 
-Flyway runs V001-V008 automatically on startup.
-
-### Docker (full stack)
+Or with Make:
 
 ```bash
-docker compose -f infra/docker/docker-compose.yml up
+make dev          # Docker full stack (postgres + redis + api-gateway)
+make test         # Full test suite
+make frontend-dev # Vite dev server
 ```
-
-Multi-stage image: `maven:3.9.6-eclipse-temurin-21-alpine` → `eclipse-temurin:21-jre-alpine`. Non-root user. ZGC. 75% RAM.
 
 ### Environment Variables
 
-| Variable | Default | Required |
-|----------|---------|----------|
-| `DATABASE_URL` | `jdbc:postgresql://localhost:5432/eudi_verifier` | Full mode |
-| `DATABASE_USER` | `eudi` | Full mode |
-| `DATABASE_PASSWORD` | `eudi` | Full mode |
-| `REDIS_HOST` | `localhost` | Full mode |
-| `REDIS_PORT` | `6379` | Full mode |
-| `SPRING_PROFILES_ACTIVE` | — | Set `swagger` for docs-only mode |
+Copy `.env.example` → `.env` and fill in values. The app validates all required vars at startup in `prod` profile and aborts with a clear error list if any are missing or malformed.
+
+**Required in `prod` profile:**
+
+| Variable | Format | Purpose |
+|----------|--------|---------|
+| `JWT_SIGNING_KEY` | ≥32 chars | Dashboard session signing |
+| `STRIPE_SECRET_KEY` | `sk_live_…` / `sk_test_…` | Billing |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_…` | Stripe webhook verification |
+| `BREVO_API_KEY` | `xkeysib-…` | Transactional email |
+| `ADMIN_KEY_HASH` | 64 hex chars (SHA-256) | Admin API authentication |
+| `SPRING_DATASOURCE_PASSWORD` | non-empty | PostgreSQL auth |
+| `SPRING_DATA_REDIS_PASSWORD` | non-empty | Redis auth |
+
+**Optional (sensible defaults):**
+
+| Variable | Default | Purpose |
+|----------|---------|---------|
+| `TRUST_LIST_REFRESH_INTERVAL_MS` | `3600000` | EU LOTL poll interval (1h) |
+| `SANDBOX_ENABLED` | `false` | Enable `sk_test_` key environment |
+| `SENTRY_DSN` | _(empty = off)_ | Exception monitoring |
+| `BACKUP_S3_BUCKET` | — | Nightly backup target |
+| `ALERT_EMAIL_TO` | — | Ops alert destination |
+
+### Production Deploy
+
+Requires: VPS SSH access, domain pointing at VPS, Stripe + Brevo accounts, container registry with pushed images.
+
+```bash
+# 1. Tag a release — triggers CI to build + push images
+git tag v0.2.0 && git push origin v0.2.0
+
+# 2. On the VPS (or via @vps-deploy agent)
+export DOMAIN=verify.example.com
+export EMAIL=ops@example.com
+export REGISTRY=ghcr.io/your-org
+export VERSION=v0.2.0
+curl -fsSL https://raw.githubusercontent.com/your-org/eudi-wallet/main/infra/docker/deploy.sh | bash
+```
+
+The 9-step script handles: apt packages → repo clone → `.env` generation → Let's Encrypt TLS → nginx → Docker Compose up → health poll → demo tenant seed → cron (certbot renew + nightly backup).
+
+
 
 ---
 
@@ -461,6 +591,14 @@ Multi-stage image: `maven:3.9.6-eclipse-temurin-21-alpine` → `eclipse-temurin:
 
 ```bash
 mvn verify -pl verifier-core,api-gateway -am
+# 161 tests, 0 failures
+```
+
+Or with Make:
+
+```bash
+make test        # full suite including Testcontainers integration tests
+make test-unit   # unit tests only (no Docker required)
 ```
 
 ### Phase Gate — 6 Checks
@@ -490,20 +628,97 @@ Gate 5 — ArfConformanceSmokeTest (SD-JWT + mDoc flows)
 | `JwsAlgorithmAllowlistTest` | verifier-core | ES256 accepted, ES384 accepted, RS256 rejected, alg:none rejected |
 | `TenantIsolationTest` | api-gateway | Unknown key rejected, cross-tenant access blocked, null/revoked key rejected, quota enforced |
 | `WebhookSsrfBlocklistTest` | api-gateway | 13 blocked URL patterns, parameterized test across all RFC1918 ranges |
+| `WebhookDnsRebindingTest` | api-gateway | DNS rebinding at delivery time blocked (registration-only validation is insufficient) |
+| `TrustAnchorRevocationAlertTest` | api-gateway | LOTL diff detection, email fan-out to Growth+ tenants, Redis dedup |
+| `QuotaWarningEmailTest` | api-gateway | 80%/100% threshold emails, dedup via Redis, Starter-only gate |
+| `RequiredEnvValidatorTest` | api-gateway | All 7 required vars validated, prod-only, collects all errors |
 
 ---
 
 ## CI/CD
 
-GitHub Actions (`.github/workflows/ci.yml`):
+Two GitHub Actions workflows:
 
-```yaml
-trigger: push to main, pull requests
+**`.github/workflows/ci.yml`** — runs on every push and PR:
+```
+trigger: push to main, pull_request
 services: postgres:16 + redis:7
 steps:
   1. mvn verify -pl verifier-core,api-gateway -am
-  2. bash infra/supervisor-v1.sh
+  2. bash infra/supervisor-v1.sh  (phase gate — 6 checks)
 ```
+
+**`.github/workflows/release.yml`** — runs on version tag push:
+```
+trigger: push tag v*
+steps:
+  1. mvn package -pl verifier-core,api-gateway -DskipTests
+  2. docker build → ghcr.io/<org>/eudi-api-gateway:<tag> + :latest
+  3. docker build dashboard/ → ghcr.io/<org>/eudi-dashboard:<tag> + :latest
+  4. docker push (both images, both tags)
+```
+
+Deploy after a release tag:
+```bash
+git tag v0.2.0 && git push origin v0.2.0
+# CI builds + pushes images, then run deploy.sh on VPS
+```
+
+---
+
+## Observability
+
+Prometheus scrapes `/actuator/prometheus` on api-gateway every 15s.
+
+**Alert rules** (`infra/monitoring/prometheus-rules.yaml`):
+
+| Alert | Threshold | Severity |
+|-------|-----------|----------|
+| `ApiGatewayDown` | unreachable for 2 min | critical |
+| `HighErrorRate` | 5xx > 1% over 5 min | critical |
+| `P95LatencyHigh` | p95 > 2s over 10 min | warning |
+| `PostgresDown` | unreachable for 1 min | critical |
+| `RedisDown` | unreachable for 1 min | critical |
+| `TrustListStale` | LOTL not refreshed in 2h | warning |
+| `WebhookDeadLetterGrowing` | > 10 dead in 1h | warning |
+| `DiskFillingFast` | < 15% free | warning |
+
+Alerts route through Alertmanager → Brevo SMTP. Critical alerts repeat every 1h; others every 4h. Grafana at `https://$DOMAIN/grafana`.
+
+---
+
+## Backup & Recovery
+
+- **RPO**: 24h — nightly `pg_dump` at 03:00 UTC → S3-compatible storage
+- **RTO**: ~30 min — download + restore + Flyway validate
+- Manual backup: `bash infra/scripts/backup-pg.sh`
+- Restore: `bash infra/scripts/restore-pg.sh <timestamp>`
+- Full procedure: `docs/runbook-backups.md`
+
+---
+
+## Operational Runbooks
+
+| Runbook | Contents |
+|---------|---------|
+| `docs/runbook.md` | Service map, triage commands, common issues table, SLO thresholds, rollback |
+| `docs/runbook-incidents.md` | 7 playbooks: API down, DB saturation, billing dispute, webhook storm, LOTL stale, security incident, data restore |
+| `docs/runbook-rotation.md` | Rotation procedures for 9 secrets (JWT key, Stripe, Brevo, Postgres, Redis…) |
+| `docs/runbook-backups.md` | Backup/restore commands, RPO/RTO, S3 lifecycle policy |
+
+---
+
+## Pricing
+
+| Plan | Verifications/month | Price | Overage |
+|------|---------------------|-------|---------|
+| Starter | 1,000 | €149/mo | €0.20/verification |
+| Growth | 10,000 | €499/mo | €0.10/verification |
+| Scale | 100,000 | €1,499/mo | €0.05/verification |
+| Enterprise | Custom | Custom | Negotiated |
+| Sovereign Add-on | +€500/mo on Scale+ | OVHcloud infra | Same rates |
+
+Quota warnings sent by email at 80% and 100%. Trust anchor revocation alerts sent to Growth+ tenants. Billing via Stripe metered subscriptions with daily usage record sync.
 
 ---
 
@@ -511,6 +726,6 @@ steps:
 
 | Version | Status | Scope |
 |---------|--------|-------|
-| `v0.1.0-mvp` | **Current** | Commission-compliant API, SD-JWT + mDoc, multi-tenant RLS, webhooks, phase gate |
-| `v0.2.0-saas-core` | Next | Dashboard (5 screens), Prometheus/Grafana, K8s EKS, DORA evidence pack |
-| `v1.0.0` | Planned | Production GA, full ARF conformance suite, sovereign hosting option |
+| `v0.1.0-mvp` | ✅ shipped | Commission-compliant API, SD-JWT + mDoc, multi-tenant RLS, webhooks, phase gate |
+| `v0.2.0-saas-core` | **Current** | Dashboard, Stripe billing, quota alerts, LOTL revocation, ARF conformance tool, Sentry, Alertmanager, runbooks, production deploy pipeline |
+| `v1.0.0` | Planned | Production GA, annual invoice billing, multi-user RBAC, compliance certificate PDF, browser sandbox wallet, JS embed widget |
